@@ -1,0 +1,39 @@
+%%{init: {'theme':'neutral','sequence':{'mirrorActors':false,'messageMargin':28,'actorMargin':40,'width':120}}}%%
+sequenceDiagram
+  autonumber
+  actor R as Reporter
+  participant IN as Report Intake
+  participant CX as Context Prep
+  participant AI as AI Triage (+Provider)
+  participant CK as Checker + Escalation
+  participant WF as Review Workflow
+  actor AN as Analyst
+  participant EX as Action Executor
+  participant AC as Account System
+  participant AL as Audit Log
+  R->>IN: submit report + evidence
+  IN->>IN: tag case ID + account IDs (refuse if missing)
+  IN-->>AL: EVIDENCE_ADDED
+  AN->>WF: request triage (role checked)
+  WF->>CX: assemble context(case ID)
+  CX->>CX: query filtered by case ID, then stray-evidence check
+  CX-->>WF: ScopedContext
+  WF->>AI: draft(ScopedContext)
+  AI-->>WF: Draft (claims, citations, action, confidence)
+  WF->>CK: check(Draft, evidence)
+  CK-->>WF: flags (never edits) + escalation reasons
+  WF-->>AL: AI_DRAFTED, STATE_CHANGE
+  WF->>AN: PENDING_REVIEW (draft + flags)
+  AN->>WF: decide(APPROVE / MODIFY / REJECT)
+  WF-->>AL: DECISION (who, when, why)
+  alt approved or modified
+    AN->>WF: execute
+    WF->>EX: apply(action, approval record)
+    EX->>AC: apply(action, approval ID)
+    AC->>AC: re-check approval registry
+    AC-->>EX: done
+    EX-->>AL: ACCOUNT_STATUS_CHANGED
+    WF-->>AN: CLOSED
+  else rejected
+    WF-->>AN: no change to account, re-triage or close
+  end

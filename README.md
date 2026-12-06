@@ -26,6 +26,14 @@ Six layers plus an audit log, as designed in Assignment 2. Each box names the mo
 
 ![Architecture](docs/figures/architecture.png)
 
+Behavior over time (UML sequence diagrams), normal path and the high-stakes path:
+
+![Sequence, normal path](docs/figures/seq_normal.png)
+
+![Sequence, escalation path](docs/figures/seq_escalation.png)
+
+The case state diagram is in `docs/figures/states.png`. Diagram sources: `*.dot` (Graphviz) and `*.mmd` (Mermaid).
+
 The AI model is an outside dependency behind a small interface (`TriageProvider`). The default is a deterministic **rule-based stand-in** so the project runs offline with no API key; it is not a language model. An optional adapter for a self-hosted model (loopback only) is included. The controls around the model are what this project builds and tests.
 
 ## Prerequisites

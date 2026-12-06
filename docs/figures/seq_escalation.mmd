@@ -1,0 +1,34 @@
+%%{init: {'theme':'neutral','sequence':{'mirrorActors':false,'messageMargin':28,'actorMargin':40,'width':120}}}%%
+sequenceDiagram
+  autonumber
+  actor AN as Analyst
+  participant WF as Review Workflow
+  participant CK as Checker + Escalation
+  actor PL as Policy Lead
+  participant EX as Action Executor
+  participant AC as Account System
+  participant AL as Audit Log
+  Note over WF,CK: CASE-1003: AI drafted a ban on a suspected minor
+  WF->>CK: check(Draft, raw evidence)
+  CK-->>WF: flags (age conflict, low confidence) + reason suspected_minor
+  WF-->>AL: STATE_CHANGE
+  AN->>WF: decide(APPROVE ban)
+  WF--xAN: refused: EscalationRequired (no ordinary approval)
+  WF-->>AL: DECISION_BLOCKED
+  AN->>WF: escalate(note)
+  WF->>PL: policy review queue
+  PL->>WF: policy_decide(approved action, rationale)
+  WF-->>AL: POLICY_DECISION
+  AN->>WF: decide(final action)
+  WF->>WF: policy_authorization: final action must be equal or milder
+  alt within policy limit
+    WF-->>AL: DECISION
+    AN->>WF: execute
+    WF->>EX: apply(action, approval record)
+    EX->>AC: apply(action, approval ID)
+    AC->>AC: re-check approval registry
+    EX-->>AL: ACCOUNT_STATUS_CHANGED
+  else harsher than Policy Lead allowed
+    WF--xAN: refused: EscalationRequired (exceeds Policy Lead limit)
+    WF-->>AL: DECISION_BLOCKED
+  end

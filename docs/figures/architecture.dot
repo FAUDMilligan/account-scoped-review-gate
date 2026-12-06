@@ -1,40 +1,47 @@
 digraph A {
-  graph [rankdir=TB, fontname="Inter", fontsize=13, nodesep=0.3, ranksep=0.42, pad=0.2, compound=true, labelloc=t, label="Figure 2. Architecture as built: six layers, an audit log across all of them, and simulated outside systems"];
-  node  [fontname="Inter", fontsize=10.5, shape=box, style="rounded,filled", fillcolor="#eaf0fa", color="#5b7094", margin="0.12,0.07"];
+  graph [rankdir=LR, fontname="Inter", fontsize=13, nodesep=0.5, ranksep=0.5, pad=0.2, labelloc=t, newrank=true,
+         label="Figure 2. Solution architecture (UML component view): components, provided interfaces (balls), required interfaces (arrows), external dependencies.\nCase flow reads upward: Report Intake (bottom) to Enforcement Action Executor (top).\n"];
+  node  [fontname="Inter", fontsize=10, shape=box, style="filled", fillcolor="#eaf0fa", color="#5b7094", margin="0.12,0.07"];
   edge  [fontname="Inter", fontsize=9, color="#4a5568", arrowsize=0.7];
 
-  subgraph cluster_1 { label="1  Information Intake"; labeljust=l; style="rounded,dashed"; color="#8795ad"; fontsize=10.5;
-    intake [label="ReportIntakeService\ntsgate/intake.py\nrefuses untagged or mis-tagged evidence"]; }
-  subgraph cluster_2 { label="2  Context Preparation"; labeljust=l; style="rounded,dashed"; color="#8795ad"; fontsize=10.5;
-    ctx [label="ContextPreparationService\ntsgate/context.py\nquery filtered by case ID + second check"]; }
-  subgraph cluster_3 { label="3  AI-Assisted Processing"; labeljust=l; style="rounded,dashed"; color="#4d9a6a"; fontsize=10.5;
-    ai [label="AITriageAssistant\ntsgate/triage.py\ndraft + citations only", fillcolor="#e3f4e8", color="#4d9a6a"]; }
-  subgraph cluster_4 { label="4  Checking"; labeljust=l; style="rounded,dashed"; color="#c9a227"; fontsize=10.5;
-    chk [label="ConfidenceConsistencyChecker\ntsgate/checker.py\nattaches flags, never edits", fillcolor="#fff6d8", color="#c9a227"];
-    esc [label="Escalation rules\ntsgate/escalation.py\nfrom raw evidence + flags", fillcolor="#fff6d8", color="#c9a227"]; }
-  subgraph cluster_5 { label="5  Human Review"; labeljust=l; style="rounded,dashed"; color="#c08a2b"; fontsize=10.5;
-    wf [label="ReviewWorkflowEngine\ntsgate/workflow.py\nstate machine, queue, decisions", fillcolor="#fdf0dc", color="#c08a2b"];
-    ui [label="Analyst console (Flask)\napp.py + templates/\napprove / modify / reject / escalate", fillcolor="#fdf0dc", color="#c08a2b"]; }
-  subgraph cluster_6 { label="6  Result Production"; labeljust=l; style="rounded,dashed"; color="#8795ad"; fontsize=10.5;
-    ex [label="EnforcementActionExecutor\ntsgate/executor.py\nneeds an approval record"]; }
+  node [group=main];
+  intake [label="«component»\nReport Intake\nService\n[1 Intake]"];
+  ctx    [label="«component»\nContext Preparation\nService\n[2 Context]"];
+  ai     [label="«component»\nAI Triage\nAssistant\n[3 AI processing]", fillcolor="#e3f4e8", color="#4d9a6a"];
+  chk    [label="«component»\nConfidence & Consistency\nChecker + Escalation rules\n[4 Checking]", fillcolor="#fff6d8", color="#c9a227"];
+  wf     [label="«component»\nReview Workflow\nEngine\n[5 Human review]", fillcolor="#fdf0dc", color="#c08a2b"];
+  exe    [label="«component»\nEnforcement Action\nExecutor\n[6 Result]"];
 
-  audit [label="Audit Log\ntsgate/audit.py + SQLite triggers\nappend-only, hash-chained", shape=cylinder, fillcolor="#e0e0e0", color="#777777"];
-  iam   [label="Roles (IAM)\ntsgate/iam.py\nchecked inside every service", fillcolor="#e0e0e0", color="#777777"];
+  node [group=""];
+  rep [label="Reporter / T&S intake", shape=box, style="rounded,filled", fillcolor="#fdf0dc", color="#c08a2b"];
+  ui  [label="«component»\nAnalyst Console (Flask)", fillcolor="#fdf0dc", color="#c08a2b"];
+  an  [label="Analyst", style="rounded,filled", fillcolor="#fdf0dc", color="#c08a2b"];
+  pl  [label="Policy Lead", style="rounded,filled", fillcolor="#fdf0dc", color="#c08a2b"];
+  prov [label="«external»\nAI Model Provider\n(rule-based default /\nloopback LLM)", style="filled,dashed", fillcolor="#f3f3f3", color="#999999"];
+  acct [label="«external»\nAccount System\n(simulated)", style="filled,dashed", fillcolor="#f3f3f3", color="#999999"];
+  note [label="«external»\nNotification Service\n(simulated)", style="filled,dashed", fillcolor="#f3f3f3", color="#999999"];
+  audit [label="«component»\nAudit Log: append-only, hash-chained\n(written by every component above)", fillcolor="#e0e0e0", color="#777777"];
+  iam  [label="«component»\nRoles / Authorizer (IAM)\n(checked inside every service)", fillcolor="#e0e0e0", color="#777777"];
 
-  subgraph cluster_x { label="Outside the review gate (simulated or swappable)"; labeljust=l; style="rounded,dotted"; color="#999999"; fontsize=10.5; fontcolor="#555555";
-    prov [label="AI Model Provider\nRuleBasedProvider (default, offline)\nLocalLLMProvider (loopback only)", style="rounded,filled,dashed", fillcolor="#f3f3f3", color="#999999"];
-    acct [label="Account system (simulated)\nre-checks the approval record", style="rounded,filled,dashed", fillcolor="#f3f3f3", color="#999999"];
-    note [label="Notification outbox (simulated)\nnothing is actually sent", style="rounded,filled,dashed", fillcolor="#f3f3f3", color="#999999"]; }
+  node [shape=circle, width=0.17, fixedsize=true, label="", style=filled, fillcolor="white", color="#333333", group=""];
+  b1 [xlabel="IReportSubmission"]; b2 [xlabel="IEvidenceStore"]; b3 [xlabel="IScopedContext"]; b4 [xlabel="IDraft"]; b5 [xlabel="ICheckedCase"]; b6 [xlabel="IApprovedAction"];
+  b7 [xlabel="IReviewDecision"]; b8 [xlabel="ITriageProvider"]; b9 [xlabel="IAccountAPI"]; b10 [xlabel="INotify"];
 
-  intake -> ctx [label="tagged evidence"];
-  ctx -> ai [label="ScopedContext"];
-  ai -> prov [label="scoped context only", style=dashed, dir=both];
-  ai -> chk [label="Draft"]; chk -> esc [label="flags"]; esc -> wf [label="reasons + flags"];
-  wf -> ui [dir=both, label="decisions"];
-  wf -> ex [label="approved case"];
-  ex -> acct [style=dashed, label="apply(approval ID)"]; ex -> note [style=dashed];
-  {intake ctx ai chk wf ex} -> audit [style=dotted, arrowhead=none, color="#999999"];
-  iam -> wf [style=dotted, arrowhead=none, color="#999999"];
-  {rank=same; chk; esc}
-  {rank=same; wf; ui}
+  // main pipeline
+  edge [arrowhead=none, color="#333333"];
+  b1 -> intake; intake -> b2; ctx -> b3; ai -> b4; chk -> b5; wf -> b6;
+  edge [arrowhead=vee, color="#4a5568"];
+  rep -> b1; b2 -> ctx; b3 -> ai; b4 -> chk; b5 -> wf; b6 -> exe;
+  // review side
+  edge [arrowhead=none, color="#333333"]; wf -> b7;
+  edge [arrowhead=vee, color="#4a5568"]; b7 -> ui; an -> ui; pl -> ui;
+  // externals
+  edge [arrowhead=none, color="#333333"]; prov -> b8; acct -> b9; note -> b10;
+  edge [arrowhead=vee, color="#4a5568"]; b8 -> ai; b9 -> exe; b10 -> exe;
+  // cross-cutting
+  edge [style=dotted, color="#888888", arrowhead=vee];
+  intake -> audit; wf -> audit; exe -> audit; iam -> wf;
+
+  {rank=same; rep; intake; ctx; ai; chk; wf; exe}
+  {rank=same; ui; an; pl}
 }

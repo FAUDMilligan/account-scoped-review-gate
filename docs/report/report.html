@@ -47,7 +47,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 
 <h2>2. Solution Architecture</h2>
 <p>Six layers, each with one job, plus an audit log across all of them. A layer only accepts the previous layer's output, so a step cannot be skipped. The Account system, notification service and AI model sit outside the review gate; in the prototype they are simulated or swappable.</p>
-<div class="fig"><img src="../figures/architecture.png" style="width:100%"><div class="cap">Figure 2. Architecture as built. Solid arrows: case flow. Dashed: calls to outside systems. Dotted: audit and role checks.</div></div>
+<div class="fig"><img src="../figures/architecture.png" style="width:100%"><div class="cap">Figure 2. Component view in UML notation: components, provided interfaces (balls), required interfaces (arrows), external dependencies (dashed), human actors. Dotted: audit and role checks.</div></div>
 
 <table><tr><th style="width:17%">Component (module)</th><th style="width:27%">Responsibility</th><th>Interface and control rule</th></tr>
 <tr><td>Report Intake <code>intake.py</code></td><td>Opens cases; tags every evidence item with case ID and account ID</td><td>Refuses missing tag, unknown case, account not in that case, unknown kind. Logged. Database also rejects empty tags (FR-02).</td></tr>
@@ -59,6 +59,12 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>Executor + simulated account system <code>executor.py</code></td><td>Applies an approved action; queues notices</td><td>Executor and the account system each verify the approval record (FR-09).</td></tr>
 <tr><td>Audit Log <code>audit.py</code></td><td>Records every event</td><td>No update/delete method; SQLite triggers abort UPDATE/DELETE; hash chain detects tampering (FR-08).</td></tr>
 <tr><td>Roles <code>iam.py</code></td><td>Who may do what</td><td>Checked inside every service; denials logged (NFR-08).</td></tr></table>
+
+<h3>2.1 Solution model: behavior over time</h3>
+<p>Figure 2 shows structure. The two sequence diagrams show the same components in action, in the order messages actually pass. Event names in the audit-log lane are the real names the code writes.</p>
+<div class="fig"><img src="../figures/seq_normal.png" style="width:100%"><div class="cap">Figure 3. Sequence diagram, normal path: report to executed action. The human decision (14) sits between every AI draft and any account change.</div></div>
+<div class="fig"><img src="../figures/seq_escalation.png" style="width:100%"><div class="cap">Figure 4. Sequence diagram, high-stakes path (CASE-1003, suspected minor): ordinary approval is refused, the Policy Lead sets the limit, and a harsher final action is blocked.</div></div>
+<p>Notation: the architecture follows the layered, human-in-the-loop pattern from Assignment 2. Figure 2 uses UML component notation (interfaces as ball and socket), Figures 3 and 4 use UML sequence notation, and Figure 5 uses a UML state diagram. Figure 1 remains the scenario (activity-style) view.</p>
 
 <h2>3. Requirement Analysis</h2>
 <p>Requirements are the Assignment 2 baseline (consolidated FR-01 to FR-10, NFR-01 to NFR-10), unchanged in meaning. The Section 6 table gives the result for each one.</p>
@@ -111,7 +117,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>Not built</td><td>&mdash;</td><td>Appeal path, retention policy, availability design, real image analysis, real model evaluation</td></tr></table>
 
 <h3>4.2 Case states and information flow</h3>
-<div class="fig"><img src="../figures/states.png" style="width:100%"><div class="cap">Figure 3. Case states. Dashed arrows are re-triage paths.</div></div>
+<div class="fig"><img src="../figures/states.png" style="width:100%"><div class="cap">Figure 5. Case states (UML state diagram). Dashed arrows are re-triage paths.</div></div>
 <p>Information moves in one direction. Evidence (with source ID) &rarr; <code>ScopedContext</code> &rarr; <code>Draft</code> (claims with citations) &rarr; flags and escalation reasons &rarr; analyst decision (<code>ApprovalRecord</code>, which stores the AI's original suggestion separately from the final action) &rarr; execution &rarr; notices. Every transition and decision writes an audit entry.</p>
 
 <h3>4.3 Processing rules the code follows</h3>
@@ -203,7 +209,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <h2>7. How Does the System Work?</h2>
 <p>In plain words: a person at a dating app reports someone. Support staff attach the evidence to that case, and each piece is stamped with the case and the account it belongs to; unstamped or wrongly stamped evidence is refused. When an analyst asks for help, the system hands the AI only that case's evidence. The AI writes a short summary where every statement points to the evidence behind it, and suggests an action.</p>
 <p>Before the analyst sees it, separate checking code looks for problems: statements with no source, quotes that are not in the evidence, details from some other case, evidence that disagrees with itself, and evidence that is missing. It flags these and never fixes them. A second piece of code reads the raw evidence for signs of a minor or a threat; if it finds one, the case is marked high-stakes even if the AI said nothing.</p>
-<div class="fig"><img src="../figures/ui-case-top.png" style="width:78%"><div class="cap">Figure 4. Analyst console, CASE-1003 (suspected minor). Left: only this case's evidence. Right: AI draft with clickable source tags, three flags and the high-stakes notice. Below (not shown): the decision form.</div></div>
+<div class="fig"><img src="../figures/ui-case-top.png" style="width:78%"><div class="cap">Figure 6. Analyst console, CASE-1003 (suspected minor). Left: only this case's evidence. Right: AI draft with clickable source tags, three flags and the high-stakes notice. Below (not shown): the decision form.</div></div>
 <p>The analyst must decide for every case. They approve, change, reject or escalate, add a note when needed, and confirm they read any flags. High-stakes cases must go to the Policy Lead first. Only then can an approved action be executed, and the simulated account system checks for the approval again before changing anything. The notices to both users are written in plain language. Each step, including every refusal, goes into a log that cannot be edited without detection.</p>
 
 <h3>7.1 Try it</h3>
