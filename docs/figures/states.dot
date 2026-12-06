@@ -1,0 +1,16 @@
+digraph S {
+  graph [rankdir=LR, fontname="Inter", fontsize=13, nodesep=0.28, ranksep=0.4, pad=0.2, labelloc=t, label="Figure 3. Case states. Nothing reaches EXECUTED without passing PENDING_REVIEW and a recorded approval"];
+  node  [fontname="Inter", fontsize=10.5, shape=box, style="rounded,filled", fillcolor="#eaf0fa", color="#5b7094", margin="0.1,0.06"];
+  edge  [fontname="Inter", fontsize=9, color="#4a5568", arrowsize=0.7];
+  SUBMITTED -> CONTEXT_ASSEMBLED -> AI_DRAFTED -> CHECKED -> PENDING_REVIEW;
+  PENDING_REVIEW [fillcolor="#fdf0dc", color="#c08a2b", penwidth=2];
+  PENDING_REVIEW -> APPROVED; PENDING_REVIEW -> MODIFIED; PENDING_REVIEW -> REJECTED;
+  PENDING_REVIEW -> ESCALATED [color="#c05656"]; ESCALATED [fillcolor="#fbe3e3", color="#c05656"];
+  ESCALATED -> POLICY_DECISION [color="#c05656"]; POLICY_DECISION [fillcolor="#fbe3e3", color="#c05656"];
+  POLICY_DECISION -> PENDING_REVIEW [color="#c05656", label="returns to analyst"];
+  APPROVED -> EXECUTED; MODIFIED -> EXECUTED; EXECUTED -> CLOSED; REJECTED -> CLOSED;
+  REJECTED -> CONTEXT_ASSEMBLED [style=dashed, label="re-triage"];
+  APPROVED -> CONTEXT_ASSEMBLED [style=dashed, label="new evidence\nwithdraws approval"];
+  PENDING_REVIEW -> CONTEXT_ASSEMBLED [style=dashed, label="re-triage"];
+  APPROVED [fillcolor="#e6f5ec", color="#4d9a6a"]; MODIFIED [fillcolor="#e6f5ec", color="#4d9a6a"];
+}
