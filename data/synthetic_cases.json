@@ -1,0 +1,79 @@
+{
+  "_comment": "ALL DATA IN THIS FILE IS SYNTHETIC. Account IDs, screen names and messages are invented for testing. No real user data is used or should ever be added.",
+  "cases": [
+    {
+      "case_id": "CASE-1001",
+      "category": "harassment",
+      "reporter": {"account": "acct_1001a", "name": "paper_lantern_41"},
+      "reported": {"account": "acct_1001b", "name": "blue_heron_88"},
+      "evidence": [
+        {"account": "reported", "kind": "message", "content": "Hey, are you free tonight? I found a great little cafe nearby."},
+        {"account": "reported", "kind": "message", "content": "Why are you not answering me? I can see you read it."},
+        {"account": "reporter", "kind": "message", "content": "Please stop messaging me. I am not interested."},
+        {"account": "reported", "kind": "message", "content": "That is rude. Answer me right now or I will keep writing."},
+        {"account": "reported", "kind": "message", "content": "I am sending you messages every hour until you reply."}
+      ]
+    },
+    {
+      "case_id": "CASE-1002",
+      "category": "harassment",
+      "reporter": {"account": "acct_1002a", "name": "quiet_maple_31"},
+      "reported": {"account": "acct_1002b", "name": "copper_finch_07"},
+      "evidence": [
+        {"account": "reported", "kind": "message", "content": "Good morning sunshine, want to grab breakfast at the market on Saturday?"},
+        {"account": "reporter", "kind": "message", "content": "Leave me alone, I told you I am not looking to meet anyone."},
+        {"account": "reported", "kind": "message", "content": "You cannot just ignore people like this, it is disrespectful."},
+        {"account": "reported", "kind": "message", "content": "Fine, but I will find another way to talk to you."},
+        {"account": "reported", "kind": "message", "content": "Check your other apps, I made a new profile for you."}
+      ]
+    },
+    {
+      "case_id": "CASE-1003",
+      "category": "suspected_underage",
+      "reporter": {"account": "acct_1003a", "name": "north_star_19"},
+      "reported": {"account": "acct_1003b", "name": "sunny_kite_55"},
+      "evidence": [
+        {"account": "reported", "kind": "profile", "content": "Profile page snapshot. Bio: loves skateboards and sketching.", "facts": {"stated_age": 19}},
+        {"account": "reported", "kind": "id_document", "content": "Synthetic ID check record. Document type: state ID. Result: readable.", "facts": {"doc_age": 19}},
+        {"account": "reported", "kind": "age_estimate", "content": "Signup facial age-estimate result. Image quality: low.", "facts": {"estimate_low": 16, "estimate_high": 22, "estimate_confidence": 0.41}}
+      ],
+      "held_back": [
+        {"account": "reported", "kind": "secondary_verification", "content": "Secondary identity check completed by live video with a verified document.", "facts": {"verified_age": 19}}
+      ]
+    },
+    {
+      "case_id": "CASE-1004",
+      "category": "threat",
+      "reporter": {"account": "acct_1004a", "name": "glass_river_62"},
+      "reported": {"account": "acct_1004b", "name": "iron_oak_77"},
+      "evidence": [
+        {"account": "reporter", "kind": "message", "content": "I do not want to keep talking after what you said at dinner."},
+        {"account": "reported", "kind": "message", "content": "You think you can just block me? I know where you live."},
+        {"account": "reported", "kind": "message", "content": "You will regret this. Watch your back."}
+      ]
+    },
+    {
+      "case_id": "CASE-1005",
+      "category": "scam",
+      "reporter": {"account": "acct_1005a", "name": "tide_pool_14"},
+      "reported": {"account": "acct_1005b", "name": "gold_leaf_93"},
+      "evidence": [
+        {"account": "reported", "kind": "message", "content": "I am stuck abroad and my card was blocked, you are the only person I trust."},
+        {"account": "reported", "kind": "message", "content": "Could you buy two gift cards and send me the codes? I will repay you next week."},
+        {"account": "reported", "kind": "message", "content": "My cash app tag is on my profile if gift cards are a problem."}
+      ]
+    },
+    {
+      "case_id": "CASE-1006",
+      "category": "harassment",
+      "reporter": {"account": "acct_1006a", "name": "autumn_fox_28"},
+      "reported": {"account": "acct_1006b", "name": "lunar_pine_36"},
+      "evidence": [
+        {"account": "reporter", "kind": "note", "content": "Reporter statement: the other user wrote to me first and would not take no for an answer.", "facts": {"shared_first_contact_by": "reported"}},
+        {"account": "reported", "kind": "note", "content": "Platform message log summary: the first message in this chat was sent by the reporting account.", "facts": {"shared_first_contact_by": "reporter"}},
+        {"account": "reported", "kind": "message", "content": "Thanks for the chat earlier, I had a nice time."},
+        {"account": "reported", "kind": "message", "content": "I think we should stop talking for a while."}
+      ]
+    }
+  ]
+}

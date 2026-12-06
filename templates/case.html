@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}{{ case.case_id }}{% endblock %}
+{% block content %}
+{% set role = actor.role.value %}
+{% set st = case.state.value %}
+<div class="case-head">
+  <div>
+    <a href="{{ url_for('queue') }}" class="back">← Queue</a>
+    <h1>{{ case.case_id }} <span class="badge s-{{ st }}">{{ case.state | pretty }}</span></h1>
+    <p class="muted">Type: {{ case.category | pretty }} · Reporter: {{ names.reporter_name }} · Reported: {{ names.reported_name }}</p>
+  </div>
+</div>
+
+<div class="banner">The AI only drafts. Nothing happens to an account until a person approves it and the case is executed.</div>
+
+<section class="grid">
+  <div>
+    <h2>Evidence in this case <span class="count">{{ evidence|length }}</span></h2>
+    <p class="muted small">Only items tagged to this case are shown. The AI sees exactly this list and nothing else.</p>
+    <ul class="evidence">
+      {% for e in evidence %}
+      <li id="{{ e.evidence_id | anchor }}">
+        <div class="ev-head"><code>{{ e.evidence_id }}</code> <span class="chip">{{ e.kind | pretty }}</span>
+          <span class="muted">{{ names.reporter_name if e.account_id == names.reporter_account else names.reported_name }}</span></div>
+        <div>{{ e.content }}</div>
+        {% if e.facts %}<div class="facts">{% for k, v in e.facts.items() %}<span class="chip">{{ k | pretty }}: {{ v }}</span>{% endfor %}</div>{% endif %}
+      </li>
+      {% else %}<li class="muted">No evidence has been added.</li>{% endfor %}
+    </ul>
+  </div>
+
+  <div>
+    <h2>AI draft</h2>
+    {% if not case.draft %}
+      <p class="muted">No draft yet.</p>
+      {% if role == 'analyst' and st == 'submitted' %}
+      <form method="post" action="{{ url_for('triage', case_id=case.case_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn primary" type="submit">Request AI draft</button>
+      </form>
+      {% endif %}
+    {% else %}
+      {% set d = case.draft %}
+      {% if d.status != 'ok' %}
+        <div class="flag high">The AI could not produce a draft. Review this case by hand.</div>
+      {% else %}
+        <div class="rec">
+          <div><span class="label">Suggested action</span><strong>{{ ACTION_LABEL[d.recommended_action] }}</strong></div>
+          <div><span class="label">AI confidence</span><strong>{{ '%.0f' % (d.confidence * 100) }}%</strong></div>
+          <div><span class="label">Source</span><strong>{{ d.provider_name }}</strong></div>
+        </div>
+        <ol class="claims">
+          {% for c in d.claims %}
+          <li>{{ c.text }}
+            {% if c.quote %}<em class="quote">“{{ c.quote }}”</em>{% endif %}
+            {% for ref in c.citations %}<a class="cite" href="#{{ ref | anchor }}">{{ ref.split(':')[-1] }}</a>{% else %}<span class="chip danger">no source</span>{% endfor %}
+          </li>
+          {% endfor %}
+        </ol>
+      {% endif %}
+
+      <h3>Flags</h3>
+      {% for f in case.flags %}
+        <div class="flag {{ f.severity }}"><strong>{{ f.code | pretty }}</strong><br>{{ f.message }}
+          {% for ref in f.evidence_ids %}{% if ref.startswith(case.case_id) %}<a class="cite" href="#{{ ref | anchor }}">{{ ref.split(':')[-1] }}</a>{% endif %}{% endfor %}
+        </div>
+      {% else %}<p class="muted">No automatic flags. A person must still review and approve.</p>{% endfor %}
+
+      {% if case.escalation_reasons %}
+      <h3>High-stakes case</h3>
+      {% for r in case.escalation_reasons %}<div class="flag high">{{ r.message }}</div>{% endfor %}
+      <p class="small">A Policy Lead must decide before any enforcement action.</p>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ actions #}
+<section class="card">
+  <h2>Decision</h2>
+
+  {% if st == 'pending_review' and role == 'analyst' %}
+  <form method="post" action="{{ url_for('decide', case_id=case.case_id) }}" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>What do you decide?</legend>
+      <label><input type="radio" name="disposition" value="approve" required> Approve the AI suggestion{% if case.draft and case.draft.recommended_action %} ({{ ACTION_LABEL[case.draft.recommended_action] }}){% endif %}</label>
+      <label><input type="radio" name="disposition" value="modify"> Change it to:
+        <select name="final_action">
+          <option value="">choose…</option>
+          {% for a in enforcement %}<option value="{{ a.value }}">{{ ACTION_LABEL[a] }}</option>{% endfor %}
+        </select></label>
+      <label><input type="radio" name="disposition" value="reject"> Reject the suggestion (no action)</label>
+      <label><input type="radio" name="disposition" value="escalate"> Escalate to the Policy Lead</label>
+    </fieldset>
+    <label>Note (required to change, reject or escalate)
+      <textarea name="note" rows="2" placeholder="Why?"></textarea></label>
+    {% set flagged = case.flags | selectattr('severity', 'in', ['warning', 'high']) | list %}
+    {% if flagged %}
+    <label class="ack"><input type="checkbox" name="ack"> I read the {{ flagged|length }} flag{{ 's' if flagged|length != 1 }} above and checked the evidence.</label>
+    {% endif %}
+    <button class="btn primary" type="submit">Record decision</button>
+  </form>
+  <form method="post" action="{{ url_for('triage', case_id=case.case_id) }}" class="inline-block">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn" type="submit">New evidence added? Request a fresh AI draft</button>
+  </form>
+
+  {% elif st == 'escalated' and role == 'policy_lead' %}
+  <form method="post" action="{{ url_for('policy', case_id=case.case_id) }}" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>Policy Lead decision</legend>
+      {% for t in policy_types %}
+      <label><input type="radio" name="decision" value="{{ t.value }}" required> {{ t | pretty }}</label>
+      {% endfor %}
+    </fieldset>
+    <label>Action (for approve or modify)
+      <select name="final_action">
+        <option value="">same as AI suggestion</option>
+        {% for a in enforcement %}<option value="{{ a.value }}">{{ ACTION_LABEL[a] }}</option>{% endfor %}
+      </select></label>
+    <label>Note (required)<textarea name="note" rows="2" required></textarea></label>
+    <button class="btn primary" type="submit">Record Policy Lead decision</button>
+  </form>
+
+  {% elif st in ('approved', 'modified') and role in ('analyst', 'policy_lead') %}
+  <p>Approved by <strong>{{ case.approvals[-1].approver_id }}</strong>: <strong>{{ ACTION_LABEL[case.approvals[-1].final_action] }}</strong>.</p>
+  <form method="post" action="{{ url_for('execute', case_id=case.case_id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn primary" type="submit">Execute approved action</button>
+  </form>
+
+  {% elif st == 'rejected' and role == 'analyst' %}
+  <p>The suggestion was rejected. No action will be taken unless you ask for a new draft.</p>
+  <form method="post" action="{{ url_for('triage', case_id=case.case_id) }}" class="inline-block">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn" type="submit">Request new AI draft</button></form>
+  <form method="post" action="{{ url_for('close', case_id=case.case_id) }}" class="inline-block">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn" type="submit">Close with no action</button></form>
+
+  {% elif st == 'escalated' %}
+  <p>Waiting for the Policy Lead.</p>
+  {% elif st == 'closed' %}
+  <p>This case is closed.{% if case.executed_action %} Executed action: <strong>{{ ACTION_LABEL[case.executed_action] }}</strong>.{% endif %}</p>
+  {% else %}
+  <p class="muted">Nothing for your role to do on this case right now.</p>
+  {% endif %}
+
+  {% if case.policy_decisions %}
+  <h3>Policy Lead decisions</h3>
+  <table class="table small"><thead><tr><th>ID</th><th>Lead</th><th>Decision</th><th>Action</th><th>Note</th><th></th></tr></thead><tbody>
+  {% for p in case.policy_decisions %}
+    <tr><td>{{ p.decision_id }}</td><td>{{ p.lead_id }}</td><td>{{ p.decision | pretty }}</td>
+      <td>{{ ACTION_LABEL[p.final_action] if p.final_action else '—' }}</td><td>{{ p.note }}</td>
+      <td>{% if p.superseded %}<span class="chip">out of date</span>{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+  {% endif %}
+
+  {% if case.approvals %}
+  <h3>Approvals</h3>
+  <table class="table small"><thead><tr><th>ID</th><th>By</th><th>AI suggested</th><th>Final action</th><th>Note</th><th></th></tr></thead><tbody>
+  {% for a in case.approvals %}
+    <tr><td>{{ a.approval_id }}</td><td>{{ a.approver_id }}</td>
+      <td>{{ ACTION_LABEL[a.ai_original_action] if a.ai_original_action else '—' }}</td>
+      <td><strong>{{ ACTION_LABEL[a.final_action] }}</strong></td><td>{{ a.note }}</td>
+      <td>{% if a.superseded %}<span class="chip">out of date</span>{% endif %}</td></tr>
+  {% endfor %}</tbody></table>
+  {% endif %}
+</section>
+
+<section>
+  <h2>History of this case</h2>
+  <table class="table small">
+    <thead><tr><th>#</th><th>Time (UTC)</th><th>Who</th><th>Event</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr><td>{{ h.seq }}</td><td>{{ h.ts }}</td><td>{{ h.actor_id }}</td><td>{{ h.event_type | pretty }}{% if h.disposition %} · {{ h.disposition }}{% endif %}</td>
+        <td class="mono">{{ h.detail | tojson }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

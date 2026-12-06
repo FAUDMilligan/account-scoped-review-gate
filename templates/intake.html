@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Add evidence{% endblock %}
+{% block content %}
+<h1>Add evidence to a case</h1>
+<p class="lead">Every item needs a case ID and one of that case's two account IDs. Anything untagged or mis-tagged is refused and the refusal is logged.</p>
+<form method="post" class="card stack">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label>Case ID <input name="case_id" placeholder="CASE-1001" autocomplete="off"></label>
+  <label>Account ID <input name="account_id" placeholder="acct_1001a" autocomplete="off"></label>
+  <label>Kind
+    <select name="kind">
+      {% for k in ['message', 'screenshot', 'profile', 'id_document', 'age_estimate', 'location', 'secondary_verification', 'note'] %}
+      <option value="{{ k }}">{{ k | pretty }}</option>{% endfor %}
+    </select></label>
+  <label>Content (synthetic text only) <textarea name="content" rows="3"></textarea></label>
+  <button class="btn primary" type="submit">Save evidence</button>
+</form>
+
+<h2>Cases and their accounts</h2>
+<table class="table small">
+  <thead><tr><th>Case</th><th>Reporter account</th><th>Reported account</th></tr></thead>
+  <tbody>{% for c in cases %}<tr><td>{{ c.case_id }}</td><td class="mono">{{ c.reporter_account }}</td><td class="mono">{{ c.reported_account }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

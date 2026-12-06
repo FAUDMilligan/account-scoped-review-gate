@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Choose a demo user{% endblock %}
+{% block content %}
+<h1>Choose a demo user</h1>
+<p class="lead">This prototype has no real sign-in. Pick a role to see what it is allowed to do. The role rules are enforced in the back end, not just hidden in this page.</p>
+<form method="post" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="role-grid">
+  {% for u in users %}
+    <label class="role">
+      <input type="radio" name="actor_id" value="{{ u.actor_id }}" required>
+      <strong>{{ u.actor_id }}</strong>
+      <span>{{ u.role.value | pretty }}</span>
+    </label>
+  {% endfor %}
+  </div>
+  <button type="submit" class="btn primary">Continue</button>
+</form>
+{% endblock %}

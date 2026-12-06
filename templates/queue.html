@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+<h1>Review queue</h1>
+<p class="lead">Every AI draft waits here for a person. Most urgent first.</p>
+
+<form method="get" class="filter">
+  <label>Show only cases with flag
+    <select name="flag" onchange="this.form.submit()">
+      <option value="">any</option>
+      {% for f in flag_codes %}<option value="{{ f.value }}" {{ 'selected' if selected == f.value }}>{{ f | pretty }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button class="btn" type="submit">Filter</button></noscript>
+</form>
+
+<table class="table">
+  <thead><tr><th>Case</th><th>Type</th><th>Status</th><th>Flags</th><th>Why it is high-stakes</th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr>
+      <td><a href="{{ url_for('case_view', case_id=i.case_id) }}">{{ i.case_id }}</a></td>
+      <td>{{ i.category | pretty }}</td>
+      <td><span class="badge s-{{ i.state }}">{{ i.state | pretty }}</span></td>
+      <td>{% for c in i.flag_codes %}<span class="chip">{{ c | pretty }}</span>{% else %}<span class="muted">none</span>{% endfor %}</td>
+      <td>{% for e in i.escalation %}<span class="chip danger">{{ e | pretty }}</span>{% else %}<span class="muted">—</span>{% endfor %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">Nothing is waiting for review. Open a case below and request an AI draft.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>All cases</h2>
+<table class="table">
+  <thead><tr><th>Case</th><th>Type</th><th>Status</th><th>Executed action</th></tr></thead>
+  <tbody>
+  {% for c in cases %}
+    <tr>
+      <td><a href="{{ url_for('case_view', case_id=c.case_id) }}">{{ c.case_id }}</a></td>
+      <td>{{ c.category | pretty }}</td>
+      <td><span class="badge s-{{ c.state.value }}">{{ c.state | pretty }}</span></td>
+      <td>{{ ACTION_LABEL[c.executed_action] if c.executed_action else '—' }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

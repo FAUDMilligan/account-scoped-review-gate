@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p class="lead">Append-only. Entries are chained by hash, so a changed or removed entry is detected.</p>
+<div class="flash {{ 'info' if chain_ok else 'error' }}">
+  {% if chain_ok %}Chain check passed: {{ entries|length }} entries shown, none altered.
+  {% else %}Chain check FAILED at entry {{ bad_seq }}. The log has been tampered with.{% endif %}
+</div>
+{% if case_filter %}<p>Filtered to <strong>{{ case_filter }}</strong>. <a href="{{ url_for('audit') }}">Show all</a></p>{% endif %}
+<table class="table small">
+  <thead><tr><th>#</th><th>Time (UTC)</th><th>Case</th><th>Who</th><th>Event</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for h in entries %}
+    <tr><td>{{ h.seq }}</td><td>{{ h.ts }}</td>
+      <td>{% if h.case_id %}<a href="{{ url_for('audit', case=h.case_id) }}">{{ h.case_id }}</a>{% endif %}</td>
+      <td>{{ h.actor_id }} <span class="muted">({{ h.actor_role | pretty }})</span></td>
+      <td>{{ h.event_type | pretty }}{% if h.disposition %} · {{ h.disposition }}{% endif %}</td>
+      <td class="mono">{{ h.detail | tojson }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if actor.role.value == 'admin' %}
+<form method="post" action="{{ url_for('reset') }}" class="inline-block">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <button class="btn" type="submit">Reset demo (new database)</button>
+</form>
+{% endif %}
+{% endblock %}
