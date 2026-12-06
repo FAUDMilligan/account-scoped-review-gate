@@ -1,34 +1,32 @@
 digraph W {
-  graph [rankdir=TB, fontname="Inter", fontsize=13, nodesep=0.35, ranksep=0.45, pad=0.2, labelloc=t, label="Figure 1. Scenario workflow: one case at a time, a person decides, every step is logged"];
-  node  [fontname="Inter", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eaf0fa", color="#5b7094", margin="0.14,0.08"];
-  edge  [fontname="Inter", fontsize=9, color="#4a5568", arrowsize=0.7];
+  graph [rankdir=TB, fontname="Inter", fontsize=13, nodesep=0.25, ranksep=0.32, pad=0.15, labelloc=t, label="Figure 1. Scenario workflow: one case at a time, a person decides, every step is logged"];
+  node  [fontname="Inter", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eaf0fa", color="#5b7094", margin="0.12,0.06"];
+  edge  [fontname="Inter", fontsize=9.5, color="#4a5568", arrowsize=0.7];
 
-  subgraph cluster_a { label="Case A  (accounts A only)"; labeljust=l; style="dashed,rounded"; color="#8795ad"; fontsize=10;
-    ea [label="Report + evidence\nmessages, photos, ID checks"];
-    ca [label="Case record A", shape=cylinder, fillcolor="#dfe6f2"]; ea -> ca [label="tagged to A"]; }
-  subgraph cluster_b { label="Case B  (accounts B only)"; labeljust=l; style="dashed,rounded"; color="#8795ad"; fontsize=10;
-    eb [label="Report + evidence\nmessages, photos, ID checks"];
-    cb [label="Case record B", shape=cylinder, fillcolor="#dfe6f2"]; eb -> cb [label="tagged to B"]; }
+  subgraph cluster_a { label="Case A (accounts A only)"; labeljust=l; style="dashed,rounded"; color="#8795ad"; fontsize=10;
+    ea [label="Report + evidence\ntagged to A"]; }
+  subgraph cluster_b { label="Case B (accounts B only)"; labeljust=l; style="dashed,rounded"; color="#8795ad"; fontsize=10;
+    eb [label="Report + evidence\ntagged to B"]; }
 
   req   [label="Analyst asks for an AI draft\nof ONE case", fillcolor="#fdf0dc", color="#c08a2b"];
-  ctx   [label="Context Preparation\nbuilds input from the active case only\n(second check blocks stray evidence)"];
-  ai    [label="AI triage assistant\ndrafts a summary + suggested action\nevery claim cites evidence", fillcolor="#e3f4e8", color="#4d9a6a"];
-  chk   [label="Checker (trusted code)\ncitations? contradictions?\nmissing evidence? leaked details?", shape=diamond, style=filled, fillcolor="#fff6d8", color="#c9a227", margin="0.02,0.02"];
-  esc   [label="Escalation detector\nreads the raw evidence\n(not the AI) for minors, threats"];
+  ctx   [label="Context Preparation\nonly the active case goes in;\nstray evidence is blocked"];
+  ai    [label="AI triage assistant\ndrafts summary + suggested action;\nevery claim cites evidence", fillcolor="#e3f4e8", color="#4d9a6a"];
+  chk   [label="Checker (trusted code)\nno source? contradiction?\nmissing evidence? leak?", fillcolor="#fff6d8", color="#c9a227"];
+  esc   [label="Escalation detector\nreads raw evidence, not the AI"];
   rev   [label="Analyst review\napprove / modify / reject / escalate\nflags must be acknowledged", fillcolor="#fdf0dc", color="#c08a2b"];
-  lead  [label="Policy Lead decision\napprove / modify / reject / ask for more info", fillcolor="#fbe3e3", color="#c05656"];
-  exec  [label="Execute approved action\nonly with a matching approval record", fillcolor="#eaf0fa"];
-  out   [label="Notices queued\nreporter and reported user\nlaw enforcement only if a referral was approved", fillcolor="#e8ecf2"];
+  lead  [label="Policy Lead decision\napprove / modify / reject / more info", fillcolor="#fbe3e3", color="#c05656"];
+  exec  [label="Execute approved action\nonly with an approval record"];
+  out   [label="Notices queued; law enforcement\nonly if a referral was approved", fillcolor="#e8ecf2"];
   log   [label="Audit log\nappend-only, hash-chained", shape=cylinder, fillcolor="#e0e0e0", color="#777777"];
 
-  ca -> req [label="case selected"]; cb -> req [label="case selected"];
+  ea -> req [label="case selected"]; eb -> req [label="case selected"];
   req -> ctx; ctx -> ai [label="scoped context"]; ai -> chk [label="draft"];
-  chk -> esc [label="flags attached,\nnever fixed"]; esc -> rev [label="every draft waits,\nflagged or not"];
-  rev -> lead [label="high-stakes or\nanalyst unsure", color="#c05656", fontcolor="#c05656"];
-  lead -> rev [label="decision returned", color="#c05656", fontcolor="#c05656"];
-  rev -> ai [label="new evidence:\nre-triage (old approval withdrawn)", style=dashed, constraint=false];
-  rev -> exec [label="approved or modified"]; exec -> out;
-  rev -> log [style=dotted, arrowhead=none]; lead -> log [style=dotted, arrowhead=none];
-  chk -> log [style=dotted, arrowhead=none]; exec -> log [style=dotted, arrowhead=none];
+  chk -> esc [label="flags added,\nnever fixed"]; esc -> rev [label="every draft waits,\nflagged or not"];
+  rev -> lead [label="high-stakes", color="#c05656", fontcolor="#c05656"];
+  lead -> rev [label="decision\nreturned", color="#c05656", fontcolor="#c05656"];
+  rev -> exec [label="approved or\nmodified"]; exec -> out;
+  rev -> ctx [label="new evidence:\nre-triage", style=dashed, constraint=false];
   {rank=same; rev; lead}
+  {rank=same; exec; log}
+  exec -> log [style=dotted, arrowhead=none]; rev -> log [style=dotted, arrowhead=none];
 }

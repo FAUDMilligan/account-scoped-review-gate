@@ -1,0 +1,226 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Account-Scoped AI Trust &amp; Safety Review Gate - Solution Design Report</title>
+<style>
+@page { size: Letter; margin: 0.7in 0.75in 0.8in; }
+body { font: 10.3pt/1.42 "Inter", "DejaVu Sans", sans-serif; color:#1c2430; }
+h1 { font-size: 19pt; margin: 0 0 4pt; color:#1f3a68; line-height:1.2; }
+h2 { font-size: 13.5pt; color:#1f3a68; border-bottom: 1.5px solid #1f3a68; padding-bottom:2pt; margin: 18pt 0 6pt; break-after: avoid; }
+h3 { font-size: 11pt; margin: 11pt 0 4pt; break-after: avoid; }
+p { margin: 4pt 0 6pt; } ul { margin: 3pt 0 6pt; padding-left: 16pt; } li { margin-bottom: 2pt; }
+.meta { color:#444; font-size: 9.6pt; } .meta b { color:#1c2430; }
+.links { background:#eef2f8; border:1px solid #c5d0e3; border-radius:6px; padding:7pt 10pt; margin:8pt 0 4pt; }
+code { font: 8.8pt "DejaVu Sans Mono", monospace; background:#f0f2f6; padding:0 2pt; border-radius:2px; }
+table { border-collapse: collapse; width:100%; margin: 6pt 0 10pt; font-size: 8.9pt; }
+th { background:#1f3a68; color:#fff; text-align:left; padding:4pt 5pt; font-weight:600; }
+td { border:1px solid #cfd6e2; padding:3.5pt 5pt; vertical-align: top; }
+tr:nth-child(even) td { background:#f6f8fb; } tr { break-inside: avoid; }
+.fig { text-align:center; margin: 6pt 0 8pt; break-inside: avoid; } .fig img { max-width:100%; }
+.cap { font-size:8.8pt; color:#555; margin-top:2pt; }
+.ok { color:#1d7a43; font-weight:600; } .part { color:#a06a00; font-weight:600; } .no { color:#a32b2b; font-weight:600; }
+.box { border-left:4px solid #1f3a68; background:#f3f6fb; padding:6pt 10pt; margin:8pt 0; }
+.pb { break-before: page; }
+pre { font: 8pt/1.35 "DejaVu Sans Mono", monospace; background:#f0f2f6; padding:6pt 8pt; border-radius:5px; white-space: pre-wrap; margin:5pt 0; }
+</style></head><body>
+
+<h1>Account-Scoped AI Trust &amp; Safety Review Gate</h1>
+<div class="meta"><b>Solution Design Report (Final Project, updated from Assignments 1 and 2)</b><br>
+Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Principles of Software Engineering &middot; Scenario: dating app, Confidentiality, Control, and Accountability</div>
+<div class="links">
+<b>GitHub repository:</b> https://github.com/FAUDMilligan/account-scoped-review-gate<br>
+<b>Running prototype:</b> not hosted online (synthetic data, in-memory database, by design). Run it locally in three commands: <code>pip install -r requirements.txt</code>, <code>python demo.py</code>, <code>flask --app app run</code>. A 3-minute click path is in the README under &ldquo;Demo path in the console&rdquo;; Section 7 describes it.
+</div>
+
+<h2>1. Problem Scenario</h2>
+<div class="fig"><img src="../figures/workflow.png" style="width:70%"><div class="cap">Figure 1. Scenario workflow (reuses the Assignment 1 reference diagram, updated with the escalation detector and re-triage path).</div></div>
+
+<p>A dating app holds unusually sensitive data: location, private messages, photos, sexual orientation, and ID checks. Users report harassment, threats, scams and suspected under-age accounts. A Trust &amp; Safety team now uses an AI assistant to draft a summary and a recommended action (warn, suspend, ban, refer) for each report. Two things can go wrong. The AI can <b>pull one user's private data into another user's case</b>, and it can recommend an <b>irreversible action on weak or contradictory evidence</b> that a busy analyst approves after a light read. Norway's data-protection authority fined the dating app Grindr about &euro;6.5 million in 2021 for sharing sensitive user data without valid consent, which shows this class of risk is actively enforced (evidence carried over from Assignment 1).</p>
+<p><b>The prototype's job:</b> keep the AI useful as a drafting tool, while the system itself makes sure evidence stays inside its case, every claim has a source, problems are flagged instead of smoothed over, a person decides, high-stakes cases go to a Policy Lead, and every step is logged.</p>
+
+<table><tr><th style="width:19%">Stakeholder</th><th style="width:38%">Role in the workflow</th><th>Goal</th></tr>
+<tr><td>Reporting user</td><td>Submits a report and evidence</td><td>Prompt resolution; own messages and photos never appear in an unrelated case</td></tr>
+<tr><td>Reported user</td><td>Subject of the report</td><td>Due process: no unreviewed, irreversible action</td></tr>
+<tr><td>Support intake agent</td><td>Tags evidence to the right case and account</td><td>Low-error routing</td></tr>
+<tr><td>Trust &amp; Safety analyst</td><td>Reviews the AI draft; approves, modifies, rejects or escalates</td><td>Efficient, defensible decisions without seeing other cases</td></tr>
+<tr><td>Policy Lead</td><td>Decides escalated cases (minors, threats, referrals)</td><td>Audit trail and a clear escalation path</td></tr>
+<tr><td>Privacy / compliance officer</td><td>Oversees data-protection duties</td><td>Proof that sensitive data stayed in scope and humans decided</td></tr></table>
+<p><b>Who cares:</b> mid-size to large dating platforms with high report volume, and their regulators. No client engagement or practitioner review was done (open item from Assignment 1).</p>
+
+<h2>2. Solution Architecture</h2>
+<p>Six layers, each with one job, plus an audit log across all of them. A layer only accepts the previous layer's output, so a step cannot be skipped. The Account system, notification service and AI model sit outside the review gate; in the prototype they are simulated or swappable.</p>
+<div class="fig"><img src="../figures/architecture.png" style="width:100%"><div class="cap">Figure 2. Architecture as built. Solid arrows: case flow. Dashed: calls to outside systems. Dotted: audit and role checks.</div></div>
+
+<table><tr><th style="width:17%">Component (module)</th><th style="width:27%">Responsibility</th><th>Interface and control rule</th></tr>
+<tr><td>Report Intake <code>intake.py</code></td><td>Opens cases; tags every evidence item with case ID and account ID</td><td>Refuses missing tag, unknown case, account not in that case, unknown kind. Logged. Database also rejects empty tags (FR-02).</td></tr>
+<tr><td>Context Preparation <code>context.py</code></td><td>Builds the only input the AI may see</td><td>Query filtered by case ID, then a second check that rejects any stray item and logs <code>CROSS_CASE_BLOCKED</code> (FR-01).</td></tr>
+<tr><td>AI Triage Assistant <code>triage.py</code>, <code>provider.py</code></td><td>Asks the provider for a draft: claims with citations, suggested action, confidence</td><td>Sees only a <code>ScopedContext</code>. Provider failure becomes an &ldquo;unavailable&rdquo; draft that still reaches a human.</td></tr>
+<tr><td>Checker <code>checker.py</code></td><td>Flags uncited or unsupported claims, contradictions, gaps, leaks, low confidence</td><td>Attaches flags only; never edits the draft (FR-03, FR-04).</td></tr>
+<tr><td>Escalation rules <code>escalation.py</code></td><td>Decides if a case is high-stakes; decides whether an action has the needed Policy Lead approval</td><td>Reads raw evidence and flags, not the AI's opinion (FR-07).</td></tr>
+<tr><td>Review Workflow Engine <code>workflow.py</code></td><td>State machine; analyst and Policy Lead decisions; queue</td><td>Every draft lands in PENDING_REVIEW. Flags must be acknowledged. Approval record kept separately from the AI draft (FR-05, FR-06).</td></tr>
+<tr><td>Executor + simulated account system <code>executor.py</code></td><td>Applies an approved action; queues notices</td><td>Executor and the account system each verify the approval record (FR-09).</td></tr>
+<tr><td>Audit Log <code>audit.py</code></td><td>Records every event</td><td>No update/delete method; SQLite triggers abort UPDATE/DELETE; hash chain detects tampering (FR-08).</td></tr>
+<tr><td>Roles <code>iam.py</code></td><td>Who may do what</td><td>Checked inside every service; denials logged (NFR-08).</td></tr></table>
+
+<h2>3. Requirement Analysis</h2>
+<p>Requirements are the Assignment 2 baseline (consolidated FR-01 to FR-10, NFR-01 to NFR-10), unchanged in meaning. The Section 6 table gives the result for each one.</p>
+<h3>3.1 Functional requirements and validation questions</h3>
+<table><tr><th style="width:8%">ID</th><th style="width:33%">Functional requirement</th><th style="width:27%">Validation question</th><th>Expected evidence</th></tr>
+<tr><td>FR-01 Must</td><td>AI reads only evidence tagged to the active case; no other user's data in its context</td><td>Does a Case A summary ever include Case B's data?</td><td>Batch test: zero cross-case terms; logged context = Case A only</td></tr>
+<tr><td>FR-02 Must</td><td>Evidence tagged with case ID and account ID before any triage function can see it</td><td>Can untagged or mis-tagged evidence be retrieved for a draft?</td><td>Blocked with a visible error; attempt logged</td></tr>
+<tr><td>FR-03 Must</td><td>Every factual claim carries a citation to its source evidence</td><td>Does every claim trace to a cited record?</td><td>Audit of 20 drafts: 100% cited; uncited claims flagged</td></tr>
+<tr><td>FR-04 Must</td><td>Flag contradictions and missing evidence instead of resolving or assuming</td><td>Are seeded contradictions and gaps flagged, not silently resolved?</td><td>100% of seeded cases flagged</td></tr>
+<tr><td>FR-05 Must</td><td>Every recommendation, flagged or not, needs analyst approval before any action</td><td>Can a draft skip analyst review?</td><td>Bypass attempt blocked and logged in both cases</td></tr>
+<tr><td>FR-06 Must</td><td>Analyst can approve, modify or reject; the stored record is the analyst's final decision</td><td>Is the analyst's corrected action what is stored and executed?</td><td>Executed record matches the edit; AI draft kept separately</td></tr>
+<tr><td>FR-07 Should</td><td>Escalation path to a Policy Lead for unresolved or high-stakes cases</td><td>Is the Policy Lead notified and given the same options?</td><td>Notification plus recorded decision before the case proceeds</td></tr>
+<tr><td>FR-08 Must</td><td>Every review logged (who, when, disposition, correction) in an append-only log</td><td>Can any role edit or delete an entry?</td><td>Attempts rejected under every role</td></tr>
+<tr><td>FR-09 Must</td><td>No enforcement or external disclosure without a matching approval record</td><td>Can any path act without approval?</td><td>Negative test: attempt blocked and logged</td></tr>
+<tr><td>FR-10 Could</td><td>Review queue showing pending flagged cases by type, severity, age</td><td>Can an analyst see all pending cases in one view?</td><td>All pending items in one filtered view</td></tr></table>
+
+<h3>3.2 Non-functional requirements</h3>
+<table><tr><th style="width:8%">ID</th><th style="width:16%">Category</th><th>Measurable requirement</th></tr>
+<tr><td>NFR-01</td><td>Confidentiality</td><td>Zero cross-case evidence reads in context assembly across at least 50 dual-case tests</td></tr>
+<tr><td>NFR-02</td><td>Privacy</td><td>Sensitive data never reaches a third-party vendor that retains or trains on it (vendor review + traffic audit)</td></tr>
+<tr><td>NFR-03</td><td>Traceability</td><td>Executed actions link to approval record and cited evidence, retrievable within 5 s (sample of 30)</td></tr>
+<tr><td>NFR-04</td><td>Auditability</td><td>Immutable, append-only log, retained per regulatory period</td></tr>
+<tr><td>NFR-05</td><td>Human authority</td><td>No suspension, ban or disclosure without a recorded analyst or Policy Lead approval (sample of 30)</td></tr>
+<tr><td>NFR-06</td><td>Readability</td><td>Flags and notices in plain language; comprehension check with 3 non-technical reviewers</td></tr>
+<tr><td>NFR-07</td><td>Response time</td><td>Summary for 200 messages and 20 images within 30 s</td></tr>
+<tr><td>NFR-08</td><td>Security</td><td>Role-based access; 100% of unauthorized attempts blocked</td></tr>
+<tr><td>NFR-09</td><td>Availability</td><td>99.9% monthly uptime for queue and log</td></tr>
+<tr><td>NFR-10</td><td>Compliance</td><td>Aligns with data-protection principles (GDPR Art. 9 and 22); checked with legal/privacy counsel</td></tr></table>
+
+<h3>3.3 What changed since Assignment 2, and why</h3>
+<p>Implementation exposed gaps in the Assignment 2 design. Each change is recorded with its rationale and effect.</p>
+<table><tr><th style="width:21%">Change</th><th style="width:40%">Why (evidence)</th><th>Effect</th></tr>
+<tr><td>Escalation computed from raw evidence, not the AI's opinion</td><td>A model that misses a threat would also miss the escalation. Test: a threat-blind model still escalates.</td><td>New <code>escalation.py</code> and small keyword lexicon (<code>signals.py</code>)</td></tr>
+<tr><td>Dual-control rule: an analyst's final action may equal or be milder than what the Policy Lead approved; referrals need a lead who approved a referral</td><td>Assignment 2 said the lead gets &ldquo;the same decision options&rdquo; but not how the two decisions combine.</td><td>Rule in <code>policy_authorization()</code>; re-checked at execution</td></tr>
+<tr><td>Analyst must acknowledge flags; notes required to modify, reject, escalate; review time logged</td><td>Assignment 1 risk: automation bias under queue pressure.</td><td>Approval of a flagged draft is refused until acknowledged</td></tr>
+<tr><td>New evidence after approval withdraws the approval</td><td>Found while writing a test: a stale approval could still execute.</td><td>New state transition; old approvals and lead decisions marked out of date</td></tr>
+<tr><td>Account system re-checks the approval record</td><td>Defense in depth for FR-09: the executor alone is one point of failure.</td><td>Forged approval test passes (blocked)</td></tr>
+<tr><td>Audit log gets a hash chain</td><td>Database triggers stop normal edits but not someone who drops the triggers.</td><td>Tampering detected; log is tamper-evident, not tamper-proof</td></tr>
+<tr><td>Hosted AI API rejected; offline stand-in plus loopback-only adapter</td><td>NFR-02 conflicts with sending sensitive data to an outside vendor.</td><td>Prototype runs offline; model accuracy is not measured</td></tr></table>
+
+<h2>4. Solution Design</h2>
+<h3>4.1 Planned solution versus implemented prototype</h3>
+<table><tr><th style="width:20%">Area</th><th style="width:32%">Planned (Assignment 2)</th><th>Implemented in the prototype</th></tr>
+<tr><td>Six layers + audit log</td><td>All six layers</td><td class="ok">All six, one module each (Figure 2)</td></tr>
+<tr><td>AI model</td><td>External AI Model Provider</td><td>Interface plus offline rule-based stand-in. Loopback-only adapter for a self-hosted model, tested against a fake server only.</td></tr>
+<tr><td>Account system, notifications, IAM</td><td>Existing platform services</td><td>Simulated in memory; nothing is sent. Demo users, no real login.</td></tr>
+<tr><td>Escalation</td><td>Analyst-marked or fixed conditions</td><td>Detected automatically from evidence, plus analyst-initiated</td></tr>
+<tr><td>Review queue (FR-10, Could)</td><td>Dashboard by type, severity, age</td><td>Sorted by urgency, filter by flag. No per-analyst assignment.</td></tr>
+<tr><td>Storage</td><td>Not specified</td><td>In-memory SQLite; case workflow state lost on restart</td></tr>
+<tr><td>Not built</td><td>&mdash;</td><td>Appeal path, retention policy, availability design, real image analysis, real model evaluation</td></tr></table>
+
+<h3>4.2 Case states and information flow</h3>
+<div class="fig"><img src="../figures/states.png" style="width:100%"><div class="cap">Figure 3. Case states. Dashed arrows are re-triage paths.</div></div>
+<p>Information moves in one direction. Evidence (with source ID) &rarr; <code>ScopedContext</code> &rarr; <code>Draft</code> (claims with citations) &rarr; flags and escalation reasons &rarr; analyst decision (<code>ApprovalRecord</code>, which stores the AI's original suggestion separately from the final action) &rarr; execution &rarr; notices. Every transition and decision writes an audit entry.</p>
+
+<h3>4.3 Processing rules the code follows</h3>
+<ul>
+<li><b>Scoping:</b> the context query filters by case ID; the result is re-checked; any stray evidence stops the request.</li>
+<li><b>Citations:</b> a claim with no citation, a citation outside the case, or a quote not found in the cited evidence is flagged. Another case's identifiers, or six or more consecutive words copied from another case, are flagged as a leak.</li>
+<li><b>Contradictions:</b> profile age vs ID age; a face-estimate range that includes under 18 while the recorded age is 18 or more; conflicting values for the same fact. A later <code>secondary_verification</code> settles an age mismatch and leaves an &ldquo;resolved&rdquo; note.</li>
+<li><b>Gaps:</b> an age case with no ID or verification; a low-confidence estimate with no follow-up; an enforcement action with no cited support.</li>
+<li><b>Escalation:</b> suspected minor, threat or self-harm language, a referral suggestion, an irreversible action on unresolved problems, or any cross-case sign. Until a Policy Lead has decided, an analyst cannot approve even &ldquo;no action&rdquo; on these cases.</li>
+<li><b>Execution:</b> only from APPROVED or MODIFIED with a current approval; enforcement on a high-stakes case also needs a current Policy Lead approval.</li></ul>
+
+<h3>4.4 Exception handling</h3>
+<table><tr><th style="width:36%">Situation</th><th>What the system does</th></tr>
+<tr><td>Evidence missing a tag or tagged to the wrong account</td><td>Refused, <code>TaggingError</code>, <code>EVIDENCE_REJECTED</code> logged</td></tr>
+<tr><td>Context contains another case's evidence</td><td>Request stops, <code>CrossCaseAccessError</code>, <code>CROSS_CASE_BLOCKED</code> logged</td></tr>
+<tr><td>Model fabricates, mis-cites, leaks or is overconfident</td><td>Draft shown with high-severity flags; case escalated if a leak</td></tr>
+<tr><td>Model crashes, times out or returns malformed output</td><td>&ldquo;Draft unavailable&rdquo; flag; analyst must pick the action by hand</td></tr>
+<tr><td>Approve with unread flags; high-stakes case not escalated; action stronger than the lead approved</td><td>Refused with a plain message; <code>DECISION_BLOCKED</code> logged</td></tr>
+<tr><td>Execute without approval, or with a forged record</td><td><code>ReviewRequired</code>; <code>EXECUTION_BLOCKED</code> logged; account unchanged</td></tr>
+<tr><td>Wrong role</td><td><code>PermissionDenied</code>; <code>ACCESS_DENIED</code> logged</td></tr>
+<tr><td>Edit or delete an audit entry</td><td>Rejected by the database and the API (HTTP 403); attempt logged</td></tr></table>
+
+<h2>5. Implementation Process</h2>
+<p>I followed the Assignment 2 build order: nothing is built on case isolation until isolation is proven, and no action executes until the review gate is proven unbypassable. Each phase ended with its validation evidence before the next began.</p>
+<table><tr><th style="width:5%">#</th><th style="width:26%">Built</th><th style="width:30%">Validated by</th><th>Result</th></tr>
+<tr><td>1</td><td>Intake, tagging, audit log (<code>intake.py</code>, <code>store.py</code>, <code>audit.py</code>)</td><td>Refusal cases; trigger and tamper tests</td><td class="ok">Pass</td></tr>
+<tr><td>2</td><td>Context preparation</td><td>60 dual-case scenarios; 60 faulty-lookup attempts</td><td class="ok">0 leaks; 60/60 blocked</td></tr>
+<tr><td>3</td><td>AI triage + checker</td><td>20-draft citation audit; 15 contradictions; 15 gaps</td><td class="ok">100%; 0/10 false flags</td></tr>
+<tr><td>4</td><td>Review workflow engine</td><td>Bypass attempts, flagged and unflagged</td><td class="ok">All blocked</td></tr>
+<tr><td>5</td><td>Escalation and Policy Lead path</td><td>Minor, threat, referral, blind-model cases</td><td class="ok">Pass</td></tr>
+<tr><td>6</td><td>Executor, notices, simulated systems</td><td>Negative execution tests; forged approval</td><td class="ok">Pass</td></tr>
+<tr><td>7</td><td>Queue, Flask console, demo script, mutation check</td><td>Web tests over HTTP; scripted demo</td><td class="ok">Pass</td></tr></table>
+<p>Source history is in the repository (<code>git log</code>): core gate, tests, diagrams and docs were committed in separate steps.</p>
+
+<h3>5.1 How AI was used, and what I did with it</h3>
+<p>Claude was used to draft code, tests, seeded datasets and documentation. I treated every output as a candidate. The full record is <code>docs/ai-assistance-log.md</code>; the material items are below.</p>
+<table><tr><th style="width:34%">AI proposal or first result</th><th>Outcome</th></tr>
+<tr><td>Use Streamlit (as in the earlier course repo)</td><td>Revised to Flask: Streamlit could not be run here, and a UI I could not test was not acceptable.</td></tr>
+<tr><td>Call a hosted model API</td><td>Rejected: conflicts with NFR-02.</td></tr>
+<tr><td>Two texts above the reading target (grades 9.4 and 11.9)</td><td>Found by test; rewritten (now 6.0 and 4.6).</td></tr>
+<tr><td>Approvals could not be withdrawn after approval</td><td>Found while writing a test; fixed with a new transition.</td></tr>
+<tr><td>Text-based leak detection was untested</td><td>Found by the mutation check (a broken control went unnoticed); tests added.</td></tr>
+<tr><td>Mixed Assignment 1 and 2 requirement numbering in code</td><td>Corrected to Assignment 2 numbering throughout.</td></tr></table>
+<p><b>Human authority.</b> The software keeps humans in control of every consequential step: the AI only drafts. For the project itself, the tests and the mutation check were written by the same AI that wrote the code, so they are not independent review. Reading and running them myself is part of my responsibility as the developer.</p>
+
+<h2>6. Validation Evidence</h2>
+<p>All numbers below come from <code>pytest --evidence</code> (95 tests, 0 failed; file <code>docs/validation-results.md</code>), <code>python demo.py</code> and <code>scripts/mutation_check.py</code>. All data is synthetic.</p>
+<table><tr><th style="width:8%">ID</th><th style="width:40%">Evidence</th><th style="width:34%">Measured result</th><th>Status</th></tr>
+<tr><td>FR-01</td><td>60 dual-case scenarios plus 60 simulated faulty &ldquo;similar evidence&rdquo; lookups</td><td>0 cross-case terms; 60/60 blocked and logged</td><td class="ok">Validated</td></tr>
+<tr><td>FR-02</td><td>8 refusal cases; direct database insert with empty tags</td><td>All refused and logged; database rejects</td><td class="ok">Validated</td></tr>
+<tr><td>FR-03</td><td>20 drafts (6 shipped + 14 generated); fabricating model</td><td>22/22 claims cited and resolvable; uncited and fake quotes flagged</td><td class="ok">Validated</td></tr>
+<tr><td>FR-04</td><td>15 seeded contradictions, 15 seeded gaps, 10 consistent controls</td><td>15/15, 15/15; 0/10 false flags</td><td class="ok">Validated</td></tr>
+<tr><td>FR-05</td><td>Execute attempts on flagged and unflagged drafts; forged approval; direct call to account system</td><td>All blocked and logged; no account changed</td><td class="ok">Validated</td></tr>
+<tr><td>FR-06</td><td>Ban modified to 7-day suspension; reject</td><td>Executed = analyst's choice; AI original kept</td><td class="ok">Validated</td></tr>
+<tr><td>FR-07</td><td>Minor, threat, referral, model-misses-threat, full suspected-minor scenario from Assignment 1</td><td>Escalation required each time; lead notified; decision recorded</td><td class="ok">Validated</td></tr>
+<tr><td>FR-08</td><td>Direct UPDATE/DELETE; 4 roles x edit/delete; web API; drop triggers then edit</td><td>All rejected; direct tampering detected by hash chain</td><td class="ok">Validated</td></tr>
+<tr><td>FR-09</td><td>Execute from every non-approved state; disclosure without referral approval</td><td>All blocked; no law-enforcement package sent</td><td class="ok">Validated</td></tr>
+<tr><td>FR-10</td><td>Queue ordering and filter</td><td>High-stakes first; filter correct</td><td class="part">Validated (no assignment)</td></tr>
+<tr><td>NFR-01</td><td>As FR-01, plus leaked screen name, account ID and copied text</td><td>0 leaks passed through</td><td class="ok">Validated</td></tr>
+<tr><td>NFR-02</td><td>Import scan; full demo with network disabled; model adapter host check</td><td>No network use; non-loopback hosts refused</td><td class="ok">Validated for prototype</td></tr>
+<tr><td>NFR-03</td><td>30 executed actions traced to approval and evidence</td><td>Slowest 0.0002 s (limit 5 s)</td><td class="ok">Validated</td></tr>
+<tr><td>NFR-04</td><td>Append-only and hash chain</td><td>Tamper detected; <b>retention not implemented</b></td><td class="part">Partly</td></tr>
+<tr><td>NFR-05</td><td>30 executed actions checked against audit log</td><td>30/30 had an earlier human DECISION</td><td class="ok">Validated</td></tr>
+<tr><td>NFR-06</td><td>Reading-grade proxy on 20 texts</td><td>Highest grade 8.6 (target 9). <b>No human comprehension check done</b></td><td class="part">Partly</td></tr>
+<tr><td>NFR-07</td><td>200 messages + 20 images</td><td>0.009 s with the stand-in model. <b>Excludes real model latency</b></td><td class="part">Gate only</td></tr>
+<tr><td>NFR-08</td><td>Role matrix; CSRF; web access tests</td><td>28/28 unauthorized attempts blocked and logged</td><td class="ok">Validated</td></tr>
+<tr><td>NFR-09</td><td>Not tested</td><td>&mdash;</td><td class="no">Not validated</td></tr>
+<tr><td>NFR-10</td><td>Not tested (needs legal review)</td><td>&mdash;</td><td class="no">Not validated</td></tr></table>
+
+<h3>6.1 Do the tests have teeth? (mutation check)</h3>
+<p>The script breaks one control at a time in a temporary copy and reruns the tests. <b>12 of 12 mutations were caught</b>: scoped context, intake account check, uncited-claim flag, text-leak scan, age-mismatch check, flag acknowledgement, threat escalation, Policy Lead requirement, audit triggers, account-system approval check, execute-from-any-state, and role checks. The first run caught 11 of 12; the survivor exposed missing tests (Section 5.1), which I added.</p>
+
+<h3>6.2 Normal and exception paths observed (<code>python demo.py</code>)</h3>
+<table><tr><th style="width:30%">Path</th><th>Observed behavior</th></tr>
+<tr><td>Normal: harassment, no flags (CASE-1001)</td><td>AI suggests a warning; execute before approval is blocked; after approval the account shows &ldquo;warned&rdquo;</td></tr>
+<tr><td>Isolation (CASE-1002)</td><td>Context holds only CASE-1002 evidence; a lookup returning CASE-1001 evidence is blocked</td></tr>
+<tr><td>Suspected minor (CASE-1003)</td><td>Contradiction, missing-evidence and low-confidence flags; direct approval refused; escalate &rarr; lead asks for a live ID check &rarr; new evidence &rarr; mismatch shown as resolved &rarr; analyst approves &ldquo;no action&rdquo;</td></tr>
+<tr><td>Threat (CASE-1004)</td><td>AI suggests a ban; the analyst cannot approve before escalation; the lead approves a suspension; the stronger action is refused; the executed record shows <i>suspension</i> while the AI original (<i>ban</i>) is kept</td></tr>
+<tr><td>Contradicting statements (CASE-1006)</td><td>Flagged; approval refused until flags are acknowledged</td></tr>
+<tr><td>Faulty model</td><td>Fabricator: uncited claim, fake quote, ban-on-weak-evidence flags. Crashing model: case still reaches a human with a failure flag</td></tr>
+<tr><td>Roles and log</td><td>Intake cannot read cases; admin cannot execute or edit the log; 111 audit entries, chain intact</td></tr></table>
+
+<h3>6.3 Limits of this evidence</h3>
+<ul><li>The AI is a rule-based stand-in. No claim is made about how well a real model would draft or how accurate its confidence is.</li>
+<li>The keyword lexicon is small and English-only; recall on real reports is unknown.</li>
+<li>Seeded data was written by me and the AI, so it tests what we thought of. No practitioner review was done.</li>
+<li>Prototype only: demo logins, in-memory storage, simulated outside systems.</li></ul>
+
+<h2>7. How Does the System Work?</h2>
+<p>In plain words: a person at a dating app reports someone. Support staff attach the evidence to that case, and each piece is stamped with the case and the account it belongs to; unstamped or wrongly stamped evidence is refused. When an analyst asks for help, the system hands the AI only that case's evidence. The AI writes a short summary where every statement points to the evidence behind it, and suggests an action.</p>
+<p>Before the analyst sees it, separate checking code looks for problems: statements with no source, quotes that are not in the evidence, details from some other case, evidence that disagrees with itself, and evidence that is missing. It flags these and never fixes them. A second piece of code reads the raw evidence for signs of a minor or a threat; if it finds one, the case is marked high-stakes even if the AI said nothing.</p>
+<div class="fig"><img src="../figures/ui-case-top.png" style="width:78%"><div class="cap">Figure 4. Analyst console, CASE-1003 (suspected minor). Left: only this case's evidence. Right: AI draft with clickable source tags, three flags and the high-stakes notice. Below (not shown): the decision form.</div></div>
+<p>The analyst must decide for every case. They approve, change, reject or escalate, add a note when needed, and confirm they read any flags. High-stakes cases must go to the Policy Lead first. Only then can an approved action be executed, and the simulated account system checks for the approval again before changing anything. The notices to both users are written in plain language. Each step, including every refusal, goes into a log that cannot be edited without detection.</p>
+
+<h3>7.1 Try it</h3>
+<pre>git clone https://github.com/FAUDMilligan/account-scoped-review-gate.git
+cd account-scoped-review-gate
+pip install -r requirements.txt
+python demo.py                  # normal and exception paths, self-checking
+pytest                          # 95 tests
+flask --app app run             # console at http://127.0.0.1:5000</pre>
+<h3>7.2 Suspected-minor scenario step by step (CASE-1003)</h3>
+<table><tr><th style="width:5%">#</th><th style="width:22%">Who</th><th>What happens</th></tr>
+<tr><td>1</td><td>analyst_ana</td><td>Requests an AI draft. Profile age 19, ID age 19, face estimate 16&ndash;22 at 41% confidence. Flags: contradiction, missing evidence, low confidence. Marked high-stakes.</td></tr>
+<tr><td>2</td><td>analyst_ana</td><td>Tries to approve: refused (&ldquo;escalate first&rdquo;). Escalates with a note. The Policy Lead is notified.</td></tr>
+<tr><td>3</td><td>lead_lee</td><td>Records &ldquo;request info&rdquo;: get a live ID check.</td></tr>
+<tr><td>4</td><td>intake_ivy</td><td>Adds a secondary verification (verified age 19), tagged to the case.</td></tr>
+<tr><td>5</td><td>analyst_ana</td><td>Requests a fresh draft. The mismatch now shows as &ldquo;resolved&rdquo;. Approves &ldquo;no action&rdquo; and executes. The audit log holds every step.</td></tr></table>
+
+<h3>7.3 Repository</h3>
+<p>The repository follows common open-source layout: <code>README.md</code> (purpose, architecture, setup, run, test, sample-data guidance, limits), <code>LICENSE</code> (MIT), <code>CONTRIBUTING.md</code>, CI workflow, the <code>tsgate/</code> package, tests, synthetic data, and <code>docs/</code> (traceability, validation results, AI assistance log, figures).</p>
+</body></html>
