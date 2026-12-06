@@ -1,4 +1,4 @@
-"""Layer 6 - Result Production (FR-11, NFR-05) and the simulated platform systems.
+"""Layer 6 - Result Production (FR-09, NFR-05) and the simulated platform systems.
 
 ``SimulatedAccountSystem`` stands in for the dating platform's existing account
 service. It is the *sink*: it verifies the approval record itself, so even a

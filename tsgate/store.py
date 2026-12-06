@@ -5,7 +5,7 @@ backstops matter for the requirements:
 
 * ``evidence.case_id`` and ``evidence.account_id`` are NOT NULL and non-empty
   (FR-02), so untagged evidence cannot be stored even if application code is wrong.
-* ``audit_log`` has triggers that abort every UPDATE and DELETE (FR-10).
+* ``audit_log`` has triggers that abort every UPDATE and DELETE (FR-08).
 """
 from __future__ import annotations
 

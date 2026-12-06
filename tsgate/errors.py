@@ -26,11 +26,11 @@ class InvalidTransition(GateError):
 
 
 class ReviewRequired(GateError):
-    """An enforcement action or disclosure was attempted without a valid approval (FR-06, FR-07, FR-11)."""
+    """An enforcement action or disclosure was attempted without a valid approval (FR-05, FR-09)."""
 
 
 class EscalationRequired(GateError):
-    """The case is high-stakes and must go through the Policy Lead first (FR-09)."""
+    """The case is high-stakes and must go through the Policy Lead first (FR-07)."""
 
 
 class AcknowledgementRequired(GateError):
@@ -38,7 +38,7 @@ class AcknowledgementRequired(GateError):
 
 
 class ImmutableLogError(GateError):
-    """Someone tried to edit or delete an audit-log entry (FR-10)."""
+    """Someone tried to edit or delete an audit-log entry (FR-08)."""
 
 
 class ProviderError(GateError):

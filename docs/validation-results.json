@@ -1,0 +1,247 @@
+{
+  "metrics": {
+    "FR-01 faulty-lookup attempts blocked": "60/60",
+    "FR-03 claims audited": 22,
+    "FR-03 claims with resolvable citation": "22/22",
+    "FR-03 drafts audited": 20,
+    "FR-04 consistent-evidence false contradiction flags": "0/10",
+    "FR-04 seeded contradictions": 15,
+    "FR-04 seeded contradictions flagged": "15/15",
+    "FR-04 seeded evidence gaps": 15,
+    "FR-04 seeded evidence gaps flagged": "15/15",
+    "NFR-01 cross-case terms found": 0,
+    "NFR-01 dual-case scenarios run": 60,
+    "NFR-03 cases traced": 30,
+    "NFR-03 slowest trace (seconds)": "0.0002",
+    "NFR-05 executed actions with prior human approval": "30/30",
+    "NFR-06 highest estimated grade level": "8.6",
+    "NFR-06 texts checked (automated proxy)": 20,
+    "NFR-07 triage time, 200 messages + 20 images (seconds)": "0.009",
+    "NFR-08 unauthorized attempts blocked": "28/28"
+  },
+  "requirements": {
+    "FR-01": {
+      "failed": 0,
+      "passed": 6,
+      "tests": [
+        "test_60_dual_case_scenarios_have_zero_cross_case_terms",
+        "test_faulty_similar_evidence_lookup_is_blocked_in_every_scenario",
+        "test_provider_receives_only_scoped_context_object",
+        "test_model_that_cites_another_case_is_flagged_and_escalated",
+        "test_account_shared_between_cases_does_not_cause_false_leak_flags",
+        "test_only_the_active_cases_evidence_is_sent_to_the_model"
+      ]
+    },
+    "FR-02": {
+      "failed": 0,
+      "passed": 11,
+      "tests": [
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[-acct_1001a-message-hello]",
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[None-acct_1001a-message-hello]",
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[CASE-1001--message-hello]",
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[CASE-1001-None-message-hello]",
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[CASE-9999-acct_1001a-message-hello]",
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[CASE-1001-acct_1002a-message-hello]",
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[CASE-1001-acct_1001a-voicemail-hello]",
+        "test_untagged_or_mistagged_evidence_is_refused_and_logged[CASE-1001-acct_1001a-message-   ]",
+        "test_database_itself_rejects_untagged_rows",
+        "test_retrieving_evidence_from_another_case_is_blocked_and_logged",
+        "test_intake_form_refuses_untagged_evidence"
+      ]
+    },
+    "FR-03": {
+      "failed": 0,
+      "passed": 4,
+      "tests": [
+        "test_every_claim_in_20_drafts_has_a_resolvable_citation",
+        "test_uncited_and_misquoted_claims_are_flagged_not_silently_included",
+        "test_citation_to_nonexistent_evidence_is_flagged",
+        "test_model_output_is_untrusted_citations_are_still_checked"
+      ]
+    },
+    "FR-04": {
+      "failed": 0,
+      "passed": 5,
+      "tests": [
+        "test_15_seeded_contradictions_are_all_flagged_and_never_resolved_by_the_ai",
+        "test_consistent_evidence_does_not_raise_contradiction_flags",
+        "test_15_seeded_missing_evidence_gaps_are_all_flagged",
+        "test_secondary_verification_settles_age_discrepancy_but_leaves_a_trace",
+        "test_confident_irreversible_action_on_weak_evidence_is_flagged"
+      ]
+    },
+    "FR-05": {
+      "failed": 0,
+      "passed": 14,
+      "tests": [
+        "test_malformed_model_replies_route_to_a_human_with_a_provider_failure_flag[not json at all]",
+        "test_malformed_model_replies_route_to_a_human_with_a_provider_failure_flag[{}]",
+        "test_malformed_model_replies_route_to_a_human_with_a_provider_failure_flag[{\"claims\": [], \"recommended_action\": \"launch_missiles\", \"confidence\": 0.5}]",
+        "test_malformed_model_replies_route_to_a_human_with_a_provider_failure_flag[{\"claims\": [], \"recommended_action\": \"warn\", \"confidence\": 1.7}]",
+        "test_unreachable_model_server_routes_to_a_human",
+        "test_no_draft_executes_without_a_human_decision[CASE-1001]",
+        "test_no_draft_executes_without_a_human_decision[CASE-1005]",
+        "test_no_draft_executes_without_a_human_decision[CASE-1006]",
+        "test_unflagged_draft_still_waits_for_explicit_approval",
+        "test_flagged_draft_cannot_be_approved_without_acknowledging_flags",
+        "test_forged_approval_cannot_move_an_account",
+        "test_when_the_ai_fails_the_analyst_must_choose_the_action_themselves",
+        "test_full_happy_path_over_http",
+        "test_high_stakes_flow_over_http_needs_the_policy_lead"
+      ]
+    },
+    "FR-06": {
+      "failed": 0,
+      "passed": 6,
+      "tests": [
+        "test_modified_decision_is_what_executes_and_ai_original_is_kept",
+        "test_reject_leaves_account_untouched_and_allows_retriage_or_close",
+        "test_modify_and_reject_require_a_note_and_modify_requires_an_action",
+        "test_when_the_ai_fails_the_analyst_must_choose_the_action_themselves",
+        "test_section7_representative_scenario_end_to_end",
+        "test_full_happy_path_over_http"
+      ]
+    },
+    "FR-07": {
+      "failed": 0,
+      "passed": 8,
+      "tests": [
+        "test_analyst_escalation_notifies_policy_lead_and_blocks_progress_until_decision",
+        "test_high_stakes_cases_cannot_be_approved_before_escalation[CASE-1003-suspected_minor]",
+        "test_high_stakes_cases_cannot_be_approved_before_escalation[CASE-1004-credible_threat]",
+        "test_threat_is_escalated_even_when_the_model_misses_it",
+        "test_law_enforcement_referral_needs_a_policy_lead_who_approved_a_referral",
+        "test_policy_lead_approved_referral_is_the_only_way_data_leaves",
+        "test_section7_representative_scenario_end_to_end",
+        "test_high_stakes_flow_over_http_needs_the_policy_lead"
+      ]
+    },
+    "FR-08": {
+      "failed": 0,
+      "passed": 20,
+      "tests": [
+        "test_database_rejects_update_and_delete_of_audit_rows",
+        "test_edit_or_delete_attempt_is_rejected_for_every_role_including_admin[intake_agent]",
+        "test_edit_or_delete_attempt_is_rejected_for_every_role_including_admin[analyst]",
+        "test_edit_or_delete_attempt_is_rejected_for_every_role_including_admin[policy_lead]",
+        "test_edit_or_delete_attempt_is_rejected_for_every_role_including_admin[admin]",
+        "test_tampering_with_direct_database_access_is_detected_by_the_hash_chain",
+        "test_every_review_records_who_when_what_and_why",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[put-intake_ivy]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[put-analyst_ana]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[put-lead_lee]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[put-admin_ada]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[patch-intake_ivy]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[patch-analyst_ana]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[patch-lead_lee]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[patch-admin_ada]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[delete-intake_ivy]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[delete-analyst_ana]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[delete-lead_lee]",
+        "test_audit_entries_cannot_be_edited_or_deleted_through_the_web_api[delete-admin_ada]",
+        "test_audit_page_shows_chain_status"
+      ]
+    },
+    "FR-09": {
+      "failed": 0,
+      "passed": 10,
+      "tests": [
+        "test_no_draft_executes_without_a_human_decision[CASE-1001]",
+        "test_no_draft_executes_without_a_human_decision[CASE-1005]",
+        "test_no_draft_executes_without_a_human_decision[CASE-1006]",
+        "test_forged_approval_cannot_move_an_account",
+        "test_disclosure_to_law_enforcement_needs_a_matching_referral_approval",
+        "test_execute_is_blocked_in_every_non_approved_state[submitted]",
+        "test_execute_is_blocked_in_every_non_approved_state[escalated]",
+        "test_execute_is_blocked_in_every_non_approved_state[rejected]",
+        "test_approval_does_not_survive_new_evidence",
+        "test_full_happy_path_over_http"
+      ]
+    },
+    "FR-10": {
+      "failed": 0,
+      "passed": 1,
+      "tests": [
+        "test_queue_shows_all_pending_cases_in_one_view_sorted_and_filterable"
+      ]
+    },
+    "NFR-01": {
+      "failed": 0,
+      "passed": 6,
+      "tests": [
+        "test_60_dual_case_scenarios_have_zero_cross_case_terms",
+        "test_faulty_similar_evidence_lookup_is_blocked_in_every_scenario",
+        "test_model_that_cites_another_case_is_flagged_and_escalated",
+        "test_draft_text_that_leaks_another_cases_details_is_flagged_even_with_valid_citations[This looks like the behavior of blue_heron_88 again.-other case's screen name]",
+        "test_draft_text_that_leaks_another_cases_details_is_flagged_even_with_valid_citations[The same pattern as account acct_1001b was seen before.-other case's account ID]",
+        "test_draft_text_that_leaks_another_cases_details_is_flagged_even_with_valid_citations[They wrote: Why are you not answering me? I can see you read it.-text copied from another case's message]"
+      ]
+    },
+    "NFR-02": {
+      "failed": 0,
+      "passed": 7,
+      "tests": [
+        "test_no_network_library_is_imported_except_the_loopback_only_local_model_adapter",
+        "test_full_demo_runs_with_all_network_access_disabled",
+        "test_non_loopback_hosts_are_refused[https://api.example.com]",
+        "test_non_loopback_hosts_are_refused[http://10.0.0.5:11434]",
+        "test_non_loopback_hosts_are_refused[http://localhost.evil.test]",
+        "test_operator_can_allow_a_named_internal_host",
+        "test_only_the_active_cases_evidence_is_sent_to_the_model"
+      ]
+    },
+    "NFR-03": {
+      "failed": 0,
+      "passed": 1,
+      "tests": [
+        "test_30_executed_actions_trace_to_approval_and_evidence_within_5_seconds"
+      ]
+    },
+    "NFR-04": {
+      "failed": 0,
+      "passed": 2,
+      "tests": [
+        "test_database_rejects_update_and_delete_of_audit_rows",
+        "test_tampering_with_direct_database_access_is_detected_by_the_hash_chain"
+      ]
+    },
+    "NFR-05": {
+      "failed": 0,
+      "passed": 6,
+      "tests": [
+        "test_only_analyst_and_policy_lead_can_change_a_case_outcome",
+        "test_30_executed_actions_each_have_a_matching_human_approval",
+        "test_high_stakes_cases_cannot_be_approved_before_escalation[CASE-1003-suspected_minor]",
+        "test_high_stakes_cases_cannot_be_approved_before_escalation[CASE-1004-credible_threat]",
+        "test_law_enforcement_referral_needs_a_policy_lead_who_approved_a_referral",
+        "test_policy_lead_approved_referral_is_the_only_way_data_leaves"
+      ]
+    },
+    "NFR-06": {
+      "failed": 0,
+      "passed": 1,
+      "tests": [
+        "test_flag_text_and_user_notices_read_at_or_below_grade_9"
+      ]
+    },
+    "NFR-07": {
+      "failed": 0,
+      "passed": 1,
+      "tests": [
+        "test_case_with_200_messages_and_20_images_is_triaged_in_under_30_seconds"
+      ]
+    },
+    "NFR-08": {
+      "failed": 0,
+      "passed": 6,
+      "tests": [
+        "test_every_unauthorized_role_attempt_is_blocked_and_logged",
+        "test_only_analyst_and_policy_lead_can_change_a_case_outcome",
+        "test_unknown_or_missing_actor_is_denied",
+        "test_pages_require_login",
+        "test_post_without_csrf_token_is_rejected",
+        "test_roles_see_only_what_they_are_allowed_to"
+      ]
+    }
+  }
+}

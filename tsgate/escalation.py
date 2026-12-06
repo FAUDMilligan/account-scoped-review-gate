@@ -1,4 +1,4 @@
-"""Escalation rules (FR-09, NFR-05) and the Policy Lead authorization check.
+"""Escalation rules (FR-07, NFR-05) and the Policy Lead authorization check.
 
 Escalation reasons are computed from the raw evidence and the checker's flags,
 NOT from what the AI says. A model that misses a threat or under-reports a

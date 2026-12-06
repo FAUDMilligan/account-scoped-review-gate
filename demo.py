@@ -152,7 +152,7 @@ def main() -> None:
         show_flags(c2)
         assert c2.state.value == "pending_review"
 
-    title("8. Role limits and the audit log (FR-10, NFR-08)")
+    title("8. Role limits and the audit log (FR-08, NFR-08)")
     expect_blocked("intake agent tries to read a case", PermissionDenied,
                    lambda: eng.get_case(ivy, "CASE-1001"))
     expect_blocked("admin tries to execute an action", PermissionDenied,

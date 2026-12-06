@@ -1,4 +1,4 @@
-"""Layer 4 - Checking: Confidence & Consistency Checker (FR-03, FR-04, FR-05, NFR-01).
+"""Layer 4 - Checking: Confidence & Consistency Checker (FR-03, FR-04, NFR-01).
 
 The checker never edits or "fixes" a draft. It only attaches flags. It is
 trusted code that runs outside the model, so it also protects against a
@@ -9,7 +9,7 @@ Checks:
   * quotes that do not appear in the cited evidence
   * other-case identifiers or copied text in the draft (cross-case leakage)
   * contradictions between evidence items (FR-04)
-  * missing evidence for the recommended action (FR-05)
+  * missing evidence for the recommended action (FR-04)
   * low confidence, and irreversible actions recommended on weak evidence
 """
 from __future__ import annotations
@@ -115,7 +115,7 @@ class ConfidenceConsistencyChecker:
         return [Flag(FlagCode.CROSS_CASE_LEAK, "high",
                      plain.flag_message(FlagCode.CROSS_CASE_LEAK, terms=", ".join(hits)))]
 
-    # ---- FR-04 / FR-05: contradictions and gaps -----------------------------
+    # ---- FR-04: contradictions and gaps -----------------------------
     def _evidence_consistency(self, draft, ctx):
         contradictions, gaps, resolved = [], [], []
         by_account = defaultdict(list)
@@ -209,7 +209,7 @@ class ConfidenceConsistencyChecker:
                 return e.facts[key], e.evidence_id
         return None
 
-    # ---- FR-05: action with nothing behind it -------------------------------
+    # ---- FR-04: action with nothing behind it -------------------------------
     def _unsupported_action(self, draft, ctx) -> list:
         if draft.recommended_action in (Action.WARN, Action.SUSPEND_7D, Action.BAN, Action.REFER_LE):
             cited = {c for claim in draft.claims for c in claim.citations if ctx.get(c)}

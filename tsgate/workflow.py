@@ -1,4 +1,4 @@
-"""Layer 5 - Human Review: the Review Workflow Engine (FR-05..FR-09, NFR-05).
+"""Layer 5 - Human Review: the Review Workflow Engine (FR-05..FR-07, NFR-05).
 
 One state machine drives every case. A draft - flagged or not - always lands in
 PENDING_REVIEW, and the only way out toward execution is a logged human
@@ -7,7 +7,7 @@ decision. Nothing in this module calls the AI to decide anything.
     SUBMITTED -> CONTEXT_ASSEMBLED -> AI_DRAFTED -> CHECKED -> PENDING_REVIEW
     PENDING_REVIEW -> APPROVED | MODIFIED | REJECTED | ESCALATED
     ESCALATED -> POLICY_DECISION -> PENDING_REVIEW
-    APPROVED | MODIFIED -> EXECUTED -> CLOSED
+    APPROVED | MODIFIED -> EXECUTED -> CLOSED | CONTEXT_ASSEMBLED (new evidence withdraws the approval)
     REJECTED -> CONTEXT_ASSEMBLED (re-triage) | CLOSED
 """
 from __future__ import annotations
@@ -33,8 +33,8 @@ TRANSITIONS = {
     S.PENDING_REVIEW: {S.APPROVED, S.MODIFIED, S.REJECTED, S.ESCALATED, S.CONTEXT_ASSEMBLED},
     S.ESCALATED: {S.POLICY_DECISION},
     S.POLICY_DECISION: {S.PENDING_REVIEW},
-    S.APPROVED: {S.EXECUTED},
-    S.MODIFIED: {S.EXECUTED},
+    S.APPROVED: {S.EXECUTED, S.CONTEXT_ASSEMBLED},   # re-triage withdraws the approval
+    S.MODIFIED: {S.EXECUTED, S.CONTEXT_ASSEMBLED},
     S.REJECTED: {S.CONTEXT_ASSEMBLED, S.CLOSED},
     S.EXECUTED: {S.CLOSED},
     S.CLOSED: set(),
@@ -99,7 +99,7 @@ class ReviewWorkflowEngine:
         return [self._cases[c] for c in sorted(self._cases)]
 
     def review_queue(self, actor, flag_code: Optional[FlagCode] = None) -> list:
-        """Pending cases in one view, most urgent first (FR-10/FR-12)."""
+        """Pending cases in one view, most urgent first (FR-10)."""
         self._authz.require(actor, "view_queue")
         wanted = {S.PENDING_REVIEW} if actor.role.value == "analyst" else {S.ESCALATED, S.PENDING_REVIEW}
         items = []
@@ -127,10 +127,10 @@ class ReviewWorkflowEngine:
     def request_triage(self, actor, case_id: str) -> Case:
         self._authz.require(actor, "request_triage", case_id)
         case = self._case(case_id)
-        if case.state not in (S.SUBMITTED, S.PENDING_REVIEW, S.REJECTED):
+        if case.state not in (S.SUBMITTED, S.PENDING_REVIEW, S.REJECTED, S.APPROVED, S.MODIFIED):
             raise InvalidTransition(
-                f"Case {case_id} is {case.state.value}; triage can only be requested "
-                "before review, during review, or after a rejection.")
+                f"Case {case_id} is {case.state.value}; a new AI draft can only be requested "
+                "before execution.")
         retriage = case.state != S.SUBMITTED
         request_id = f"{case_id}-R{len(case.draft_history) + (1 if case.draft else 0) + 1}"
 

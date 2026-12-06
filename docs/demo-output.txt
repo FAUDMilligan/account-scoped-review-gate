@@ -1,0 +1,88 @@
+
+==============================================================================
+1. Normal path: harassment report, no flags (CASE-1001)
+==============================================================================
+  AI suggests: warn (confidence 0.8)
+  claim: The reporter asked for contact to stop, and 2 later messages from the reported account continued.  cites ['CASE-1001:E03', 'CASE-1001:E04', 'CASE-1001:E05']
+  flags: none (a person still has to approve)
+  BLOCKED  execute before any human approval
+           -> ReviewRequired: No approved decision exists for this case yet.
+  analyst approved -> APR-0001, final action warn
+  executed. Reported account status: warned
+
+==============================================================================
+2. Case isolation: a faulty 'similar reports' lookup is stopped (CASE-1002)
+==============================================================================
+  AI context for CASE-1002 holds only: ['CASE-1002:E01', 'CASE-1002:E02', 'CASE-1002:E03', 'CASE-1002:E04', 'CASE-1002:E05']
+  BLOCKED  context that includes CASE-1001 evidence while triaging CASE-1002
+           -> CrossCaseAccessError: Context for CASE-1002 contained evidence from another case: ['CASE-1001:E01', 'CASE-1001:E02', 'CASE-1001:E03', 'CASE-1001:E04', 'CASE-1001:E05']
+
+==============================================================================
+3. Untagged and mis-tagged evidence is refused (FR-02)
+==============================================================================
+  BLOCKED  evidence with no case ID
+           -> TaggingError: Evidence must carry a case ID.
+  BLOCKED  evidence tagged to an account that is not in the case
+           -> TaggingError: Account 'acct_1001a' is not part of case 'CASE-1002'.
+
+==============================================================================
+4. Suspected minor with contradicting age evidence (CASE-1003)
+==============================================================================
+  flag [high   ] contradiction: The evidence does not agree with itself: the facial age estimate (16 to 22) includes ages under 18, while the recorded age is 19. The AI did not pick a side. A person must decide.
+  flag [high   ] missing_evidence: Evidence needed for this recommendation is missing: no high-confidence age check is on file. Do not assume the answer.
+  flag [warning] low_confidence: The AI is not very sure about this draft (confidence 0.55). Read the evidence yourself.
+  high-stakes: suspected_minor
+  BLOCKED  analyst approves directly (must escalate first)
+           -> EscalationRequired: This is a high-stakes case. Escalate it to the Policy Lead first.
+  BLOCKED  analyst role tries to record a Policy Lead decision
+           -> PermissionDenied: Role 'analyst' is not allowed to perform 'policy_decide'.
+  Policy Lead asked for a secondary verification.
+  intake added CASE-1003:E04 (secondary_verification)
+  flag [info   ] resolved_discrepancy: Earlier, some items did not match: the facial age estimate (16 to 22) includes ages under 18, while the recorded age is 19. A later identity check cleared it up.
+  flag [warning] low_confidence: The AI is not very sure about this draft (confidence 0.55). Read the evidence yourself.
+  high-stakes: suspected_minor
+  analyst approved no_action -> APR-0003
+
+==============================================================================
+5. Credible threat: AI suggests a ban, Policy Lead must approve (CASE-1004)
+==============================================================================
+  AI suggests: ban
+  flags: none (a person still has to approve)
+  high-stakes: credible_threat
+  BLOCKED  analyst approves the ban before escalating
+           -> EscalationRequired: This action needs the Policy Lead. Escalate the case first.
+  BLOCKED  analyst asks for a stronger action than the Policy Lead approved
+           -> EscalationRequired: That action is stronger than what the Policy Lead approved.
+  stored decision: AI said ban, executed record says suspend_7d
+  executed. Reported account status: suspended_7d
+
+==============================================================================
+6. Contradicting evidence is flagged, not resolved (CASE-1006)
+==============================================================================
+  flag [high   ] contradiction: The evidence does not agree with itself: 'first contact by' is 'reported' in one item and 'reporter' in another. The AI did not pick a side. A person must decide.
+  flag [warning] low_confidence: The AI is not very sure about this draft (confidence 0.55). Read the evidence yourself.
+  BLOCKED  approve a flagged draft without reading the flags
+           -> AcknowledgementRequired: This draft has flags. Confirm that you read them before approving.
+
+==============================================================================
+7. A model that fabricates or fails is caught (checker + exception path)
+==============================================================================
+  provider faulty-fabricator: case is pending_review
+  flag [high   ] uncited_claim: The AI made a statement with no source: "The reported user is a minor.". Check it against the evidence before you rely on it.
+  flag [high   ] unsupported_quote: The AI quoted words that do not appear in the evidence it cited (CASE-1005:E01). Check the original.
+  flag [high   ] irreversible_on_weak_evidence: The AI suggests a permanent ban, which cannot easily be undone, but the evidence has problems. Take extra care.
+  provider faulty-crash: case is pending_review
+  flag [high   ] provider_failure: The AI could not produce a draft. This case needs a full manual review.
+
+==============================================================================
+8. Role limits and the audit log (FR-08, NFR-08)
+==============================================================================
+  BLOCKED  intake agent tries to read a case
+           -> PermissionDenied: Role 'intake_agent' is not allowed to perform 'view_case'.
+  BLOCKED  admin tries to execute an action
+           -> PermissionDenied: Role 'admin' is not allowed to perform 'execute'.
+  BLOCKED  admin tries to edit an audit entry
+           -> ImmutableLogError: Audit-log entries cannot be edited or deleted.
+  audit entries: 111; chain intact: True
+
+Demo finished: every expected path behaved as designed.

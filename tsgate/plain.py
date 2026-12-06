@@ -30,7 +30,7 @@ FLAG_TEMPLATES = {
     FlagCode.PROVIDER_FAILURE:
         "The AI could not produce a draft. This case needs a full manual review.",
     FlagCode.RESOLVED_DISCREPANCY:
-        "An earlier mismatch ({detail}) was settled by a later identity check.",
+        "Earlier, some items did not match: {detail}. A later identity check cleared it up.",
 }
 
 ACTION_LABEL = {
@@ -55,8 +55,8 @@ def notice_for_reported_user(action: Action) -> str:
                            "Your account is suspended for 7 days. You can ask for a review.",
         Action.BAN: "We reviewed a report about your account. "
                     "Your account is closed. You can ask for a review.",
-        Action.REFER_LE: "We reviewed a report about your account and are required to share "
-                         "some information with the authorities.",
+        Action.REFER_LE: "We reviewed a report about your account. "
+                         "We must share some details with the police.",
     }[action]
 
 

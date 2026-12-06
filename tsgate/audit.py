@@ -1,4 +1,4 @@
-"""Append-only, hash-chained audit log (FR-10, NFR-04).
+"""Append-only, hash-chained audit log (FR-08, NFR-04).
 
 Two layers protect the log:
 
