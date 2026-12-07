@@ -2,17 +2,17 @@
 <title>Account-Scoped AI Trust &amp; Safety Review Gate - Solution Design Report</title>
 <style>
 @page { size: Letter; margin: 0.7in 0.75in 0.8in; }
-body { font: 10.3pt/1.42 "Inter", "DejaVu Sans", sans-serif; color:#1c2430; }
+body { font: 9.8pt/1.36 "Inter", "DejaVu Sans", sans-serif; color:#1c2430; }
 h1 { font-size: 19pt; margin: 0 0 4pt; color:#1f3a68; line-height:1.2; }
-h2 { font-size: 13.5pt; color:#1f3a68; border-bottom: 1.5px solid #1f3a68; padding-bottom:2pt; margin: 18pt 0 6pt; break-after: avoid; }
+h2 { font-size: 13pt; color:#1f3a68; border-bottom: 1.5px solid #1f3a68; padding-bottom:2pt; margin: 13pt 0 5pt; break-after: avoid; }
 h3 { font-size: 11pt; margin: 11pt 0 4pt; break-after: avoid; }
 p { margin: 4pt 0 6pt; } ul { margin: 3pt 0 6pt; padding-left: 16pt; } li { margin-bottom: 2pt; }
 .meta { color:#444; font-size: 9.6pt; } .meta b { color:#1c2430; }
 .links { background:#eef2f8; border:1px solid #c5d0e3; border-radius:6px; padding:7pt 10pt; margin:8pt 0 4pt; }
 code { font: 8.8pt "DejaVu Sans Mono", monospace; background:#f0f2f6; padding:0 2pt; border-radius:2px; }
-table { border-collapse: collapse; width:100%; margin: 6pt 0 10pt; font-size: 8.9pt; }
+table { border-collapse: collapse; width:100%; margin: 5pt 0 8pt; font-size: 8.6pt; }
 th { background:#1f3a68; color:#fff; text-align:left; padding:4pt 5pt; font-weight:600; }
-td { border:1px solid #cfd6e2; padding:3.5pt 5pt; vertical-align: top; }
+td { border:1px solid #cfd6e2; padding:2.5pt 4pt; vertical-align: top; }
 tr:nth-child(even) td { background:#f6f8fb; } tr { break-inside: avoid; }
 .fig { text-align:center; margin: 6pt 0 8pt; break-inside: avoid; } .fig img { max-width:100%; }
 .cap { font-size:8.8pt; color:#555; margin-top:2pt; }
@@ -48,14 +48,15 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <h2>1. Problem Scenario</h2>
 
 
-<p>A dating app holds very sensitive data: location, private messages, photos, sexual orientation, ID checks. Staff now use an AI assistant to draft a summary and suggest an action (warn, suspend, ban, refer) for each user report.</p>
+<div style="display:flex;gap:12pt;align-items:flex-start"><div style="flex:1.15"><p>A dating app holds very sensitive data: location, private messages, photos, sexual orientation, ID checks. Staff now use an AI assistant to draft a summary and suggest an action (warn, suspend, ban, refer) for each user report.</p>
 <p><b>Two things can go wrong:</b></p>
 <ul><li><b>Data leaks across cases.</b> The AI pulls one user's private data into another user's case.</li>
 <li><b>Irreversible action on weak evidence.</b> The AI suggests a ban on contradictory evidence and a busy analyst approves after a light read.</li></ul>
 <p>This risk is enforced in practice: Norway's regulator fined Grindr about &euro;6.5 million in 2021 for sharing sensitive user data without valid consent (evidence from Assignment 1).</p>
 <p><b>The prototype keeps the AI as a drafting tool and makes the system enforce six rules:</b></p>
 <ol><li>Evidence stays inside its case.</li><li>Every claim has a source.</li><li>Problems are flagged, not smoothed over.</li><li>A person decides.</li><li>High-stakes cases go to a Policy Lead.</li><li>Every step is logged.</li></ol>
-<div class="fig"><img src="../figures/workflow.png" style="width:70%"><div class="cap">Figure 1. Scenario workflow (reuses the Assignment 1 reference diagram, updated with the escalation detector and re-triage path).</div></div>
+
+</div><div style="flex:0.85"><div class="fig"><img src="../figures/workflow.png" style="width:100%"><div class="cap">Figure 1. Scenario workflow (reuses the Assignment 1 reference diagram, updated with the escalation detector and re-triage path).</div></div></div></div>
 <table><tr><th style="width:19%">Stakeholder</th><th style="width:38%">Role in the workflow</th><th>Goal</th></tr>
 <tr><td>Reporting user</td><td>Submits a report and evidence</td><td>Prompt resolution; own messages and photos never appear in an unrelated case</td></tr>
 <tr><td>Reported user</td><td>Subject of the report</td><td>Due process: no unreviewed, irreversible action</td></tr>
@@ -67,7 +68,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 
 <h2>2. Solution Architecture</h2>
 <ul><li><b>Six layers, one job each,</b> plus an audit log that records all of them.</li><li><b>No skipping:</b> a layer only accepts the previous layer's output.</li><li><b>Outside the gate:</b> the account system, notifications and AI model are simulated or swappable.</li></ul>
-<div class="fig"><img src="../figures/architecture.png" style="width:100%"><div class="cap">Figure 2. Component view in UML notation: components, provided interfaces (balls), required interfaces (arrows), external dependencies (dashed), human actors. Dotted: audit and role checks.</div></div>
+<div class="fig"><img src="../figures/architecture.png" style="width:88%"><div class="cap">Figure 2. Component view in UML notation: components, provided interfaces (balls), required interfaces (arrows), external dependencies (dashed), human actors. Dotted: audit and role checks.</div></div>
 
 <table><tr><th style="width:17%">Component (module)</th><th style="width:27%">Responsibility</th><th>Interface and control rule</th></tr>
 <tr><td>Report Intake <code>intake.py</code></td><td>Opens cases; tags every evidence item with case ID and account ID</td><td>Refuses missing tag, unknown case, account not in that case, unknown kind. Logged. Database also rejects empty tags (FR-02).</td></tr>
@@ -82,8 +83,8 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 
 <h3>2.1 Solution model: behavior over time</h3>
 <p>Figure 2 shows structure; Figures 3 and 4 show the same components acting in order. Audit-log lane labels are the real event names the code writes.</p>
-<div class="fig"><img src="../figures/seq_normal.png" style="width:100%"><div class="cap">Figure 3. Sequence diagram, normal path: report to executed action. The human decision (14) sits between every AI draft and any account change.</div></div>
-<div class="fig"><img src="../figures/seq_escalation.png" style="width:100%"><div class="cap">Figure 4. Sequence diagram, high-stakes path (CASE-1003, suspected minor): ordinary approval is refused, the Policy Lead sets the limit, and a harsher final action is blocked.</div></div>
+<div class="fig"><img src="../figures/seq_normal.png" style="width:92%"><div class="cap">Figure 3. Sequence diagram, normal path: report to executed action. The human decision (14) sits between every AI draft and any account change.</div></div>
+<div class="fig"><img src="../figures/seq_escalation.png" style="width:92%"><div class="cap">Figure 4. Sequence diagram, high-stakes path (CASE-1003, suspected minor): ordinary approval is refused, the Policy Lead sets the limit, and a harsher final action is blocked.</div></div>
 <p class="meta"><b>Notation:</b> layered, human-in-the-loop pattern (Assignment 2). UML component view (Fig. 2), UML sequence (Figs. 3-4), UML state diagram (Fig. 5), scenario view (Fig. 1).</p>
 
 <h2>3. Requirement Analysis</h2>
@@ -132,12 +133,10 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>AI model</td><td>External AI Model Provider</td><td>Interface plus offline rule-based stand-in. Loopback-only adapter for a self-hosted model, tested against a fake server only.</td></tr>
 <tr><td>Account system, notifications, IAM</td><td>Existing platform services</td><td>Simulated in memory; nothing is sent. Demo users, no real login.</td></tr>
 <tr><td>Escalation</td><td>Analyst-marked or fixed conditions</td><td>Detected automatically from evidence, plus analyst-initiated</td></tr>
-<tr><td>Review queue (FR-10, Could)</td><td>Dashboard by type, severity, age</td><td>Sorted by urgency, filter by flag. No per-analyst assignment.</td></tr>
-<tr><td>Storage</td><td>Not specified</td><td>In-memory SQLite; case workflow state lost on restart</td></tr>
-<tr><td>Not built</td><td>&mdash;</td><td>Appeal path, retention policy, availability design, real image analysis, real model evaluation</td></tr></table>
+<tr><td>Storage, queue, other</td><td>Not specified; queue dashboard (FR-10)</td><td>In-memory SQLite; queue sorted by urgency with filter, no assignment. <b>Not built:</b> appeals, retention, availability design, image analysis, real model evaluation.</td></tr></table>
 
 <h3>4.2 Case states and information flow</h3>
-<div class="fig"><img src="../figures/states.png" style="width:100%"><div class="cap">Figure 5. Case states (UML state diagram). Dashed arrows are re-triage paths.</div></div>
+<div class="fig"><img src="../figures/states.png" style="width:90%"><div class="cap">Figure 5. Case states (UML state diagram). Dashed arrows are re-triage paths.</div></div>
 <p><b>Information flow (one direction only):</b><br>Evidence + source ID &rarr; <code>ScopedContext</code> &rarr; <code>Draft</code> (claims + citations) &rarr; flags + escalation reasons &rarr; analyst decision (<code>ApprovalRecord</code>, AI original kept separately) &rarr; execution &rarr; notices. Every step writes an audit entry.</p>
 
 <h3>4.3 Processing rules the code follows</h3>
@@ -211,15 +210,8 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <h3>6.1 Do the tests have teeth? (mutation check)</h3>
 <p>The script breaks one control at a time in a temporary copy and reruns the tests. <b>12 of 12 broken controls were caught.</b> The first run caught 11; the survivor (text-based leak scan) exposed missing tests, which I added (Section 5.1).</p>
 
-<h3>6.2 Normal and exception paths observed (<code>python demo.py</code>)</h3>
-<table><tr><th style="width:30%">Path</th><th>Observed behavior</th></tr>
-<tr><td>Normal: harassment, no flags (CASE-1001)</td><td>AI suggests a warning; execute before approval is blocked; after approval the account shows &ldquo;warned&rdquo;</td></tr>
-<tr><td>Isolation (CASE-1002)</td><td>Context holds only CASE-1002 evidence; a lookup returning CASE-1001 evidence is blocked</td></tr>
-<tr><td>Suspected minor (CASE-1003)</td><td>Contradiction, missing-evidence and low-confidence flags; direct approval refused; escalate &rarr; lead asks for a live ID check &rarr; new evidence &rarr; mismatch shown as resolved &rarr; analyst approves &ldquo;no action&rdquo;</td></tr>
-<tr><td>Threat (CASE-1004)</td><td>AI suggests a ban; the analyst cannot approve before escalation; the lead approves a suspension; the stronger action is refused; the executed record shows <i>suspension</i> while the AI original (<i>ban</i>) is kept</td></tr>
-<tr><td>Contradicting statements (CASE-1006)</td><td>Flagged; approval refused until flags are acknowledged</td></tr>
-<tr><td>Faulty model</td><td>Fabricator: uncited claim, fake quote, ban-on-weak-evidence flags. Crashing model: case still reaches a human with a failure flag</td></tr>
-<tr><td>Roles and log</td><td>Intake cannot read cases; admin cannot execute or edit the log; 111 audit entries, chain intact</td></tr></table>
+<h3>6.2 Paths observed</h3>
+<p>Normal, isolation, suspected-minor, threat, contradiction, faulty-model and role paths are all exercised by <code>python demo.py</code>; output is in <code>docs/demo-output.txt</code> (111 audit entries, chain intact). The suspected-minor path is walked through in 7.2.</p>
 
 <h3>6.3 Limits of this evidence</h3>
 <ul><li>The AI is a rule-based stand-in. No claim is made about how well a real model would draft or how accurate its confidence is.</li>
@@ -235,7 +227,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <li><b>Check.</b> Separate code flags uncited statements, quotes not in the evidence, other cases' details, contradictions and gaps. It never fixes them. Other code scans the raw evidence for a minor or a threat, even if the AI missed it.</li>
 <li><b>Human decision.</b> The analyst approves, changes, rejects or escalates, and confirms any flags were read. High-stakes cases go to the Policy Lead first.</li>
 <li><b>Execute and log.</b> An approved action runs; the account system re-checks the approval first. Notices are in plain language. Every step, including refusals, goes into a tamper-evident log.</li></ol>
-<div class="fig"><img src="../figures/ui-case-top.png" style="width:78%"><div class="cap">Figure 6. Analyst console, CASE-1003 (suspected minor). Left: only this case's evidence. Right: AI draft with clickable source tags, three flags and the high-stakes notice. Below (not shown): the decision form.</div></div>
+<div class="fig"><img src="../figures/ui-case-top.png" style="width:55%"><div class="cap">Figure 6. Analyst console, CASE-1003 (suspected minor). Left: only this case's evidence. Right: AI draft with clickable source tags, three flags and the high-stakes notice. Below (not shown): the decision form.</div></div>
 <h3>7.1 Try it</h3>
 <pre>git clone https://github.com/FAUDMilligan/account-scoped-review-gate.git
 cd account-scoped-review-gate
@@ -251,6 +243,4 @@ flask --app app run             # console at http://127.0.0.1:5000</pre>
 <tr><td>4</td><td>intake_ivy</td><td>Adds a secondary verification (verified age 19), tagged to the case.</td></tr>
 <tr><td>5</td><td>analyst_ana</td><td>Requests a fresh draft. The mismatch now shows as &ldquo;resolved&rdquo;. Approves &ldquo;no action&rdquo; and executes. The audit log holds every step.</td></tr></table>
 
-<h3>7.3 Repository</h3>
-<p>Repository contents: <code>README.md</code>, <code>LICENSE</code> (MIT), <code>CONTRIBUTING.md</code>, CI workflow, <code>tsgate/</code> package, tests, synthetic data, <code>docs/</code> (traceability, validation results, AI log, figures).</p>
 </body></html>
