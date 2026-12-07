@@ -1,39 +1,20 @@
-%%{init: {'theme':'neutral','sequence':{'mirrorActors':false,'messageMargin':28,'actorMargin':40,'width':120}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'DejaVu Sans, Arial, sans-serif','fontSize':'20px','actorBkg':'#e8ecf2','actorBorder':'#44546a','actorTextColor':'#1b2433','signalColor':'#44546a','signalTextColor':'#1b2433','noteBkgColor':'#fff3cc','noteBorderColor':'#9a7a00','noteTextColor':'#1b2433','sequenceNumberColor':'#ffffff'},'sequence':{'mirrorActors':false,'messageMargin':40,'actorMargin':30,'width':190,'height':64,'boxMargin':10,'noteMargin':14,'messageFontSize':18,'actorFontSize':18,'noteFontSize':18,'wrap':true}}}%%
 sequenceDiagram
   autonumber
-  actor R as Reporter
-  participant IN as Report Intake
-  participant CX as Context Prep
-  participant AI as AI Triage (+Provider)
-  participant CK as Checker + Escalation
-  participant WF as Review Workflow
-  actor AN as Analyst
-  participant EX as Action Executor
-  participant AC as Account System
-  participant AL as Audit Log
-  R->>IN: submit report + evidence
-  IN->>IN: tag case ID + account IDs (refuse if missing)
-  IN-->>AL: EVIDENCE_ADDED
-  AN->>WF: request triage (role checked)
-  WF->>CX: assemble context(case ID)
-  CX->>CX: query filtered by case ID, then stray-evidence check
-  CX-->>WF: ScopedContext
-  WF->>AI: draft(ScopedContext)
-  AI-->>WF: Draft (claims, citations, action, confidence)
-  WF->>CK: check(Draft, evidence)
-  CK-->>WF: flags (never edits) + escalation reasons
-  WF-->>AL: AI_DRAFTED, STATE_CHANGE
-  WF->>AN: PENDING_REVIEW (draft + flags)
-  AN->>WF: decide(APPROVE / MODIFY / REJECT)
-  WF-->>AL: DECISION (who, when, why)
-  alt approved or modified
-    AN->>WF: execute
-    WF->>EX: apply(action, approval record)
-    EX->>AC: apply(action, approval ID)
-    AC->>AC: re-check approval registry
-    AC-->>EX: done
-    EX-->>AL: ACCOUNT_STATUS_CHANGED
-    WF-->>AN: CLOSED
-  else rejected
-    WF-->>AN: no change to account, re-triage or close
-  end
+  participant ST as Support staff
+  participant CX as Context<br/>Preparation
+  participant AI as AI Triage
+  participant CK as Checker
+  participant AN as Analyst<br/>(Review Workflow)
+  participant AC as Account<br/>system
+  Note over ST: Labels evidence with case + account
+  ST->>CX: Evidence, labeled
+  Note over CX: Keeps this case only
+  CX->>AI: One case's evidence
+  AI->>CK: Draft, each claim cites proof
+  CK->>AN: Draft + flags (never edited)
+  Note over AN: A person reads the flags and decides
+  AN->>AC: Approved action + record
+  Note over AC: Checks the approval again
+  AC-->>AN: Done
+  Note over ST,AC: Every step is written to the audit log

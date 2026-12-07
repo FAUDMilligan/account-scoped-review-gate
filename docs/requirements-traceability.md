@@ -15,7 +15,7 @@ Requirement IDs follow Assignment 2 (FR-01 to FR-10, NFR-01 to NFR-10). Results 
 | FR-07 | Escalation to Policy Lead | `escalation.py`, `workflow.py` | Escalation reasons from raw evidence; dual control | Minor, threat, referral, model-misses-threat, end-to-end scenario | Validated |
 | FR-08 | Append-only audit log | `audit.py`, `store.py` | DB triggers + hash chain | Trigger test, 4 roles x edit/delete, tamper detection | Validated |
 | FR-09 | No action or disclosure without approval | `executor.py` | Executor and sink both verify | Blocked in every non-approved state; disclosure refused | Validated |
-| FR-10 | Review-queue view (Could) | `workflow.review_queue`, `queue.html` | Sorted by urgency, filter by flag | 1 test | Validated (assignment by analyst not built) |
+| FR-10 | Review-queue view (Could) | `workflow.review_queue`, `queue.html` | Sorted by urgency, filter by flag | 1 test | Partly validated (assignment by analyst not built) |
 
 ## Non-functional
 

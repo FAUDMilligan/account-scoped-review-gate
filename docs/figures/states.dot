@@ -1,16 +1,31 @@
 digraph S {
-  graph [rankdir=LR, fontname="Inter", fontsize=13, nodesep=0.28, ranksep=0.4, pad=0.2, labelloc=t, label="Figure 3. Case states. Nothing reaches EXECUTED without passing PENDING_REVIEW and a recorded approval"];
-  node  [fontname="Inter", fontsize=10.5, shape=box, style="rounded,filled", fillcolor="#eaf0fa", color="#5b7094", margin="0.1,0.06"];
-  edge  [fontname="Inter", fontsize=9, color="#4a5568", arrowsize=0.7];
-  SUBMITTED -> CONTEXT_ASSEMBLED -> AI_DRAFTED -> CHECKED -> PENDING_REVIEW;
-  PENDING_REVIEW [fillcolor="#fdf0dc", color="#c08a2b", penwidth=2];
-  PENDING_REVIEW -> APPROVED; PENDING_REVIEW -> MODIFIED; PENDING_REVIEW -> REJECTED;
-  PENDING_REVIEW -> ESCALATED [color="#c05656"]; ESCALATED [fillcolor="#fbe3e3", color="#c05656"];
-  ESCALATED -> POLICY_DECISION [color="#c05656"]; POLICY_DECISION [fillcolor="#fbe3e3", color="#c05656"];
-  POLICY_DECISION -> PENDING_REVIEW [color="#c05656", label="returns to analyst"];
-  APPROVED -> EXECUTED; MODIFIED -> EXECUTED; EXECUTED -> CLOSED; REJECTED -> CLOSED;
-  REJECTED -> CONTEXT_ASSEMBLED [style=dashed, label="re-triage"];
-  APPROVED -> CONTEXT_ASSEMBLED [style=dashed, label="new evidence\nwithdraws approval"];
-  PENDING_REVIEW -> CONTEXT_ASSEMBLED [style=dashed, label="re-triage"];
-  APPROVED [fillcolor="#e6f5ec", color="#4d9a6a"]; MODIFIED [fillcolor="#e6f5ec", color="#4d9a6a"];
+  graph [rankdir=TB, fontname="Inter", nodesep=0.5, ranksep=0.4, newrank=true, pad=0.2];
+  node  [fontname="Inter", shape=plain];
+  edge  [fontname="Inter", fontsize=12, color="#44546a", arrowsize=0.9, penwidth=1.5];
+  s1 [label=<<TABLE BORDER="2" COLOR="#44546a" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#e8ecf2" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Report filed</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">SUBMITTED</FONT></TD></TR></TABLE>>];
+  s2 [label=<<TABLE BORDER="2" COLOR="#44546a" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#e8ecf2" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Evidence gathered</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">CONTEXT_ASSEMBLED</FONT></TD></TR></TABLE>>];
+  s3 [label=<<TABLE BORDER="2" COLOR="#2f7d57" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#e3f4e8" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>AI draft written</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">AI_DRAFTED</FONT></TD></TR></TABLE>>];
+  s4 [label=<<TABLE BORDER="2" COLOR="#9a7a00" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#fff3cc" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Checked and flagged</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">CHECKED</FONT></TD></TR></TABLE>>];
+  s5 [label=<<TABLE BORDER="2" COLOR="#b86a00" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#fde6c8" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Waiting for analyst</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">PENDING_REVIEW</FONT></TD></TR></TABLE>>];
+  s6 [label=<<TABLE BORDER="2" COLOR="#b04040" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#fbe0e0" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Sent to Policy Lead</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">ESCALATED</FONT></TD></TR></TABLE>>];
+  s7 [label=<<TABLE BORDER="2" COLOR="#b04040" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#fbe0e0" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Policy Lead decided</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">POLICY_DECISION</FONT></TD></TR></TABLE>>];
+  s8 [label=<<TABLE BORDER="2" COLOR="#b86a00" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#fde6c8" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Approved</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">APPROVED</FONT></TD></TR></TABLE>>];
+  s9 [label=<<TABLE BORDER="2" COLOR="#b86a00" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#fde6c8" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Approved with changes</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">MODIFIED</FONT></TD></TR></TABLE>>];
+  s10 [label=<<TABLE BORDER="2" COLOR="#b86a00" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#fde6c8" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Rejected</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">REJECTED</FONT></TD></TR></TABLE>>];
+  s11 [label=<<TABLE BORDER="2" COLOR="#44546a" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#e8ecf2" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Action carried out</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">EXECUTED</FONT></TD></TR></TABLE>>];
+  s12 [label=<<TABLE BORDER="2" COLOR="#44546a" CELLBORDER="0" CELLPADDING="7" BGCOLOR="#e8ecf2" STYLE="rounded"><TR><TD><FONT POINT-SIZE="14"><B>Closed</B></FONT><BR/><FONT POINT-SIZE="10" COLOR="#667085">CLOSED</FONT></TD></TR></TABLE>>];
+  key [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="3" CELLPADDING="3"><TR><TD><FONT POINT-SIZE="12"><B>Who acts:</B></FONT></TD><TD BGCOLOR="#e8ecf2"><FONT POINT-SIZE="12">System</FONT></TD><TD BGCOLOR="#e3f4e8"><FONT POINT-SIZE="12">AI</FONT></TD><TD BGCOLOR="#fff3cc"><FONT POINT-SIZE="12">Automatic checks</FONT></TD><TD BGCOLOR="#fde6c8"><FONT POINT-SIZE="12">Analyst</FONT></TD><TD BGCOLOR="#fbe0e0"><FONT POINT-SIZE="12">Policy Lead</FONT></TD><TD><FONT POINT-SIZE="12">dashed = start again</FONT></TD></TR></TABLE>>];
+  s1 -> s2 -> s3 -> s4 -> s5;
+  s5 -> s8; s5 -> s9; s5 -> s10;
+  s5 -> s6 [color="#b04040", fontcolor="#b04040", label=" serious"];
+  s6 -> s7 [color="#b04040"];
+  s7 -> s5 [color="#b04040", fontcolor="#b04040", label=" back to analyst", constraint=false];
+  s8 -> s11; s9 -> s11; s11 -> s12; s10 -> s12;
+  s5 -> s2 [style=dashed, label="new evidence", constraint=false];
+  s8 -> s2 [style=dashed, label="new evidence\nwithdraws approval", constraint=false];
+  s10 -> s2 [style=dashed, constraint=false];
+  {rank=same; s5; s6}
+  {rank=same; s8; s9; s10}
+  {rank=same; s11; s7}
+  s12 -> key [style=invis];
 }
