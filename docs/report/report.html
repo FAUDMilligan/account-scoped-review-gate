@@ -207,18 +207,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <h3>6.1 Do the tests have teeth? (mutation check)</h3>
 <p>The script breaks one control at a time in a temporary copy and reruns the tests. <b>12 of 12 broken controls were caught.</b> The first run caught 11; the survivor (text-based leak scan) exposed missing tests, which I added (Section 5.1).</p>
 
-<h3>6.2 Normal and exception paths observed</h3>
-<p class="meta">Source: <code>python demo.py</code> (self-checking; output in <code>docs/demo-output.txt</code>, 111 audit entries, chain intact) and the recorded console demo.</p>
-<table><tr><th style="width:27%">Path</th><th>What happened</th></tr>
-<tr><td><b>Normal:</b> harassment (CASE-1001)</td><td>AI suggests a warning. Execute before approval is blocked. After approval, the account shows &ldquo;warned&rdquo;.</td></tr>
-<tr><td><b>Isolation</b> (CASE-1002)</td><td>AI sees only CASE-1002. A lookup that returns CASE-1001 evidence is blocked.</td></tr>
-<tr><td><b>Suspected minor</b> (CASE-1003)</td><td>Three flags. Approval refused, escalated, ID check requested, new evidence added, mismatch shown as resolved, approved.</td></tr>
-<tr><td><b>Threat</b> (CASE-1004)</td><td>AI suggests a ban. Lead approves a suspension. The stronger action is refused. The suspension runs; the AI's ban is kept on record.</td></tr>
-<tr><td><b>Contradiction</b> (CASE-1006)</td><td>Flagged. Approval refused until flags are acknowledged.</td></tr>
-<tr><td><b>Faulty model</b></td><td>Inventing model: flagged. Crashing model: a human still gets the case.</td></tr>
-<tr><td><b>Roles and log</b></td><td>Intake cannot read cases. Admin cannot execute or edit the log. Audit-edit API returns 403.</td></tr></table>
-
-<h3>6.3 Limits of this evidence</h3>
+<h3>6.2 Limits of this evidence</h3>
 <ul><li>The AI is a rule-based stand-in. No claim is made about how well a real model would draft or how accurate its confidence is.</li>
 <li>The keyword lexicon is small and English-only; recall on real reports is unknown.</li>
 <li>Seeded data was written by me and the AI, so it tests what we thought of. No practitioner review was done.</li>
@@ -240,7 +229,18 @@ pip install -r requirements.txt
 python demo.py                  # normal and exception paths, self-checking
 pytest                          # 96 tests
 flask --app app run             # console at http://127.0.0.1:5000</pre>
-<h3>7.2 Suspected-minor scenario step by step (CASE-1003)</h3>
+<h3>7.2 Normal and exception paths observed</h3>
+<p class="meta">Source: <code>python demo.py</code> (self-checking; output in <code>docs/demo-output.txt</code>, 111 audit entries, chain intact) and the recorded console demo.</p>
+<table><tr><th style="width:27%">Path</th><th>What happened</th></tr>
+<tr><td><b>Normal:</b> harassment (CASE-1001)</td><td>AI suggests a warning. Execute before approval is blocked. After approval, the account shows &ldquo;warned&rdquo;.</td></tr>
+<tr><td><b>Isolation</b> (CASE-1002)</td><td>AI sees only CASE-1002. A lookup that returns CASE-1001 evidence is blocked.</td></tr>
+<tr><td><b>Suspected minor</b> (CASE-1003)</td><td>Three flags. Approval refused, escalated, ID check requested, new evidence added, mismatch shown as resolved, approved.</td></tr>
+<tr><td><b>Threat</b> (CASE-1004)</td><td>AI suggests a ban. Lead approves a suspension. The stronger action is refused. The suspension runs; the AI's ban is kept on record.</td></tr>
+<tr><td><b>Contradiction</b> (CASE-1006)</td><td>Flagged. Approval refused until flags are acknowledged.</td></tr>
+<tr><td><b>Faulty model</b></td><td>Inventing model: flagged. Crashing model: a human still gets the case.</td></tr>
+<tr><td><b>Roles and log</b></td><td>Intake cannot read cases. Admin cannot execute or edit the log. Audit-edit API returns 403.</td></tr></table>
+
+<h3>7.3 Suspected minor, step by step (CASE-1003)</h3>
 <table><tr><th style="width:5%">#</th><th style="width:22%">Who</th><th>What happens</th></tr>
 <tr><td>1</td><td>analyst_ana</td><td>Requests an AI draft. Profile age 19, ID age 19, face estimate 16&ndash;22 at 41% confidence. Flags: contradiction, missing evidence, low confidence. Marked high-stakes.</td></tr>
 <tr><td>2</td><td>analyst_ana</td><td>Tries to approve: refused (&ldquo;escalate first&rdquo;). Escalates with a note. The Policy Lead is notified.</td></tr>
