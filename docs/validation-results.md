@@ -8,10 +8,10 @@ carry that requirement's marker. Do not edit by hand.
 | FR-01 | 6 | 6 | 0 |
 | FR-02 | 11 | 11 | 0 |
 | FR-03 | 4 | 4 | 0 |
-| FR-04 | 5 | 5 | 0 |
+| FR-04 | 6 | 6 | 0 |
 | FR-05 | 14 | 14 | 0 |
 | FR-06 | 6 | 6 | 0 |
-| FR-07 | 8 | 8 | 0 |
+| FR-07 | 9 | 9 | 0 |
 | FR-08 | 20 | 20 | 0 |
 | FR-09 | 10 | 10 | 0 |
 | FR-10 | 1 | 1 | 0 |
@@ -34,7 +34,7 @@ carry that requirement's marker. Do not edit by hand.
 | NFR-05 executed actions with prior human approval | 30/30 |
 | NFR-06 texts checked (automated proxy) | 20 |
 | NFR-06 highest estimated grade level | 8.6 |
-| NFR-07 triage time, 200 messages + 20 images (seconds) | 0.009 |
+| NFR-07 triage time, 200 messages + 20 images (seconds) | 0.007 |
 | FR-03 drafts audited | 20 |
 | FR-03 claims audited | 22 |
 | FR-03 claims with resolvable citation | 22/22 |

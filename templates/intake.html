@@ -12,6 +12,7 @@
       {% for k in ['message', 'screenshot', 'profile', 'id_document', 'age_estimate', 'location', 'secondary_verification', 'note'] %}
       <option value="{{ k }}">{{ k | pretty }}</option>{% endfor %}
     </select></label>
+  <label>Verified age (only for a secondary verification) <input name="verified_age" inputmode="numeric" placeholder="19" autocomplete="off"></label>
   <label>Content (synthetic text only) <textarea name="content" rows="3"></textarea></label>
   <button class="btn primary" type="submit">Save evidence</button>
 </form>

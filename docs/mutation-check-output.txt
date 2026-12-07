@@ -1,14 +1,14 @@
-CAUGHT    FR-01  scoped context: drop the stray-evidence check
-CAUGHT    FR-02  intake: stop checking the account belongs to the case
-CAUGHT    FR-03  checker: stop flagging uncited claims
-CAUGHT    NFR-01 checker: stop scanning for other-case terms
-CAUGHT    FR-04  checker: stop detecting profile/ID age mismatch
-CAUGHT    FR-05  workflow: allow approving flagged drafts without acknowledgement
-CAUGHT    FR-07  escalation: ignore threats in raw evidence
-CAUGHT    FR-07  escalation: Policy Lead never required
-CAUGHT    FR-08  store: remove the append-only triggers
-CAUGHT    FR-09  sink: account system stops checking the approval record
-CAUGHT    FR-09  executor: execute from any state
-CAUGHT    NFR-08 iam: allow every role everything
+CAUGHT    FR-01  scoped context: drop the stray-evidence check   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-02  intake: stop checking the account belongs to the case   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-03  checker: stop flagging uncited claims   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    NFR-01 checker: stop scanning for other-case terms   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-04  checker: stop detecting profile/ID age mismatch   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-05  workflow: allow approving flagged drafts without acknowledgement   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-07  escalation: ignore threats in raw evidence   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-07  escalation: Policy Lead never required   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-08  store: remove the append-only triggers   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-09  sink: account system stops checking the approval record   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    FR-09  executor: execute from any state   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
+CAUGHT    NFR-08 iam: allow every role everything   [!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!]
 
 12/12 mutations caught

@@ -18,6 +18,7 @@ Course rule: AI proposes, the developer decides. This log records material AI he
 | 6 | Cross-case leakage was tested only through citations | The mutation check showed removing the text-leak scan went unnoticed. Added tests for leaked screen names, account IDs and copied message text. |
 | 7 | A mutation for the audit triggers produced invalid SQL, so it was "caught" for the wrong reason | Fixed the mutation so it removes the triggers cleanly. |
 | 8 | Demo step approved a case with a remaining low-confidence flag | Demo failed with `AcknowledgementRequired`. The behavior is intended; the demo now acknowledges the flag. |
+| 9 | README click path step 5 promised "mismatch shown as resolved", but the intake form could not enter a verified age | Found by recording the demo in a real browser (unit tests had used the Python API). Added a "Verified age" field and a web test that drives the whole CASE-1003 path through the HTML forms. |
 
 ## Known weaknesses of the AI-generated work
 * The stand-in model's confidence numbers are constants, not measurements.

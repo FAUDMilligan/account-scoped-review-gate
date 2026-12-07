@@ -188,9 +188,13 @@ def create_app(gate: ReviewGate = None) -> Flask:
     def intake():
         if request.method == "POST":
             f = request.form
+            facts = None
+            age = f.get("verified_age", "").strip()
+            if age.isdigit() and f.get("kind") == "secondary_verification":
+                facts = {"verified_age": int(age)}
             ev = G().add_evidence(current_actor(), f.get("case_id", "").strip(),
                                   f.get("account_id", "").strip(), f.get("kind", ""),
-                                  f.get("content", ""))
+                                  f.get("content", ""), facts)
             flash(f"Saved as {ev.evidence_id}.", "info")
             return redirect(url_for("intake"))
         rows = [dict(G().store.get_case_row(c)) for c in G().store.case_ids()]

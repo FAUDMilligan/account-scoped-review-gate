@@ -1,5 +1,7 @@
 # Account-Scoped AI Trust & Safety Review Gate
 
+[![ci](https://github.com/FAUDMilligan/account-scoped-review-gate/actions/workflows/ci.yml/badge.svg)](https://github.com/FAUDMilligan/account-scoped-review-gate/actions/workflows/ci.yml)
+
 **A review gate around an AI assistant that helps dating-app Trust & Safety analysts triage user reports.** The AI drafts; people decide.
 
 > CEN 4010 final project (continues Assignments 1 and 2). **All data is synthetic.**
@@ -9,7 +11,7 @@
 |---|---|
 | **Problem** | An AI triage assistant can leak one user's private data into another user's case, or push an irreversible ban on weak evidence. |
 | **Solution** | Evidence stays in its case, every claim cites a source, problems are flagged, a human decides, high-stakes cases go to a Policy Lead, every step is logged. |
-| **Status** | Working prototype. 95 tests pass; 12 of 12 deliberately broken controls are caught. |
+| **Status** | Working prototype. 96 tests pass; 12 of 12 deliberately broken controls are caught. |
 
 ## Quick start
 
@@ -20,7 +22,7 @@ git clone https://github.com/FAUDMilligan/account-scoped-review-gate.git
 cd account-scoped-review-gate
 pip install -r requirements.txt
 python demo.py                 # 5-second scripted walkthrough, self-checking
-pytest                         # 95 tests
+pytest                         # 96 tests
 flask --app app run            # analyst console at http://127.0.0.1:5000
 ```
 
@@ -28,7 +30,7 @@ Windows venv (optional): `python -m venv .venv` then `.venv\Scripts\activate`.
 
 ## Contents
 
-[What it does](#what-it-does) · [Architecture](#architecture) · [Run the demo](#run-the-demo) · [Test](#test) · [Sample data](#sample-data) · [Limitations](#known-limitations) · [Layout](#repository-layout)
+[What it does](#what-it-does) · [Architecture](#architecture) · [Run the demo](#run-the-demo) · [Configuration](#configuration) · [Test](#test) · [Sample data](#sample-data) · [Limitations](#known-limitations) · [Layout](#repository-layout)
 
 ## What it does
 
@@ -67,6 +69,8 @@ State diagram: `docs/figures/states.png`. Diagram sources: `*.dot` (Graphviz), `
 
 **Option 2: web console** (`flask --app app run`). Pick a demo user on the sign-in page. Roles are enforced in the back end; there is no real login.
 
+**Recorded demo (35 s):** [`docs/demo/console-demo.mp4`](docs/demo/console-demo.mp4), re-create it with `python scripts/record_demo.py` (needs Playwright and ffmpeg).
+
 ### 3-minute click path (CASE-1003, suspected minor)
 
 | Step | Sign in as | Do this | Expect |
@@ -89,10 +93,21 @@ TSGATE_PROVIDER=local_llm TSGATE_LLM_URL=http://127.0.0.1:11434 TSGATE_LLM_MODEL
 
 Only loopback hosts are accepted. The adapter is tested against a fake local server, **not against a real model**. Its output is treated as untrusted and checked like any other provider's.
 
+## Configuration
+
+Everything works with no configuration. Optional environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `TSGATE_PROVIDER` | `rules` | `rules` (offline stand-in) or `local_llm` (self-hosted model, loopback only) |
+| `TSGATE_LLM_URL` | `http://127.0.0.1:11434` | Local model server (loopback hosts only) |
+| `TSGATE_LLM_MODEL` | `llama3` | Model name sent to the local server |
+| `TSGATE_SECRET_KEY` | random per start | Flask session key |
+
 ## Test
 
 ```bash
-pytest                              # 95 tests
+pytest                              # 96 tests
 pytest --evidence                   # also writes docs/validation-results.md
 python scripts/mutation_check.py    # breaks 12 controls one at a time; each must make a test fail
 ```
@@ -129,6 +144,10 @@ docs/                         traceability, validation results, AI log, figures,
 ## AI assistance
 
 AI (Claude) helped draft code, tests and documentation. Material help, rejected or revised output, and defects found by tests are recorded in [`docs/ai-assistance-log.md`](docs/ai-assistance-log.md).
+
+## Project files
+
+[LICENSE](LICENSE) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) · [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md) · [CHANGELOG](CHANGELOG.md) · [CI workflow](.github/workflows/ci.yml)
 
 ## License
 

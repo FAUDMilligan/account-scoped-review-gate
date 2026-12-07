@@ -117,3 +117,28 @@ def test_audit_page_shows_chain_status(client):
     login(c, "analyst_ana")
     post(c, "/case/CASE-1001/triage")
     assert "Chain check passed" in c.get("/audit").get_data(as_text=True)
+
+
+@pytest.mark.req("FR-04")
+@pytest.mark.req("FR-07")
+def test_suspected_minor_path_works_end_to_end_in_the_browser_forms(client):
+    """The README's click path for CASE-1003, driven through the HTML forms only."""
+    c, _ = client
+    login(c, "analyst_ana")
+    r = post(c, "/case/CASE-1003/triage")
+    assert "High-stakes" in r.get_data(as_text=True)
+    r = post(c, "/case/CASE-1003/decide", disposition="approve", note="")
+    assert "escalat" in r.get_data(as_text=True).lower()
+    post(c, "/case/CASE-1003/decide", disposition="escalate", note="Age evidence conflicts.")
+    login(c, "lead_lee")
+    post(c, "/case/CASE-1003/policy", decision="request_info", note="Get a live ID check.")
+    login(c, "intake_ivy")
+    r = post(c, "/intake", case_id="CASE-1003", account_id="acct_1003b",
+             kind="secondary_verification", content="Live video ID check completed.", verified_age="19")
+    assert any("Saved as" in f for f in flashes(r))
+    login(c, "analyst_ana")
+    r = post(c, "/case/CASE-1003/triage")
+    assert "resolved" in r.get_data(as_text=True).lower()
+    r = post(c, "/case/CASE-1003/decide", disposition="approve", ack="on", note="Verified adult.")
+    r = post(c, "/case/CASE-1003/execute")
+    assert "executed" in r.get_data(as_text=True).lower() or "closed" in r.get_data(as_text=True).lower()
