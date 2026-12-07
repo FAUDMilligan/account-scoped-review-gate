@@ -115,25 +115,21 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>NFR-09</td><td>Availability</td><td>99.9% monthly uptime for queue and log</td></tr>
 <tr><td>NFR-10</td><td>Compliance</td><td>Aligns with data-protection principles (GDPR Art. 9 and 22); checked with legal/privacy counsel</td></tr></table>
 
-<h3>3.3 What changed since Assignment 2, and why</h3>
-<p>Building it exposed seven gaps in the Assignment 2 design:</p>
-<table><tr><th style="width:21%">Change</th><th style="width:40%">Why (evidence)</th><th>Effect</th></tr>
-<tr><td>Escalation computed from raw evidence, not the AI's opinion</td><td>A model that misses a threat would also miss the escalation. Test: a threat-blind model still escalates.</td><td>New <code>escalation.py</code> and small keyword lexicon (<code>signals.py</code>)</td></tr>
-<tr><td>Dual-control rule: an analyst's final action may equal or be milder than what the Policy Lead approved; referrals need a lead who approved a referral</td><td>Assignment 2 said the lead gets &ldquo;the same decision options&rdquo; but not how the two decisions combine.</td><td>Rule in <code>policy_authorization()</code>; re-checked at execution</td></tr>
-<tr><td>Analyst must acknowledge flags; notes required to modify, reject, escalate; review time logged</td><td>Assignment 1 risk: automation bias under queue pressure.</td><td>Approval of a flagged draft is refused until acknowledged</td></tr>
-<tr><td>New evidence after approval withdraws the approval</td><td>Found while writing a test: a stale approval could still execute.</td><td>New state transition; old approvals and lead decisions marked out of date</td></tr>
-<tr><td>Account system re-checks the approval record</td><td>Defense in depth for FR-09: the executor alone is one point of failure.</td><td>Forged approval test passes (blocked)</td></tr>
-<tr><td>Audit log gets a hash chain</td><td>Database triggers stop normal edits but not someone who drops the triggers.</td><td>Tampering detected; log is tamper-evident, not tamper-proof</td></tr>
-<tr><td>Hosted AI API rejected; offline stand-in plus loopback-only adapter</td><td>NFR-02 conflicts with sending sensitive data to an outside vendor.</td><td>Prototype runs offline; model accuracy is not measured</td></tr></table>
-
 <h2>4. Solution Design</h2>
-<h3>4.1 Planned solution versus implemented prototype</h3>
-<table><tr><th style="width:20%">Area</th><th style="width:32%">Planned (Assignment 2)</th><th>Implemented in the prototype</th></tr>
-<tr><td>Six layers + audit log</td><td>All six layers</td><td class="ok">All six, one module each (Figure 2)</td></tr>
-<tr><td>AI model</td><td>External AI Model Provider</td><td>Interface plus offline rule-based stand-in. Loopback-only adapter for a self-hosted model, tested against a fake server only.</td></tr>
-<tr><td>Account system, notifications, IAM</td><td>Existing platform services</td><td>Simulated in memory; nothing is sent. Demo users, no real login.</td></tr>
-<tr><td>Escalation</td><td>Analyst-marked or fixed conditions</td><td>Detected automatically from evidence, plus analyst-initiated</td></tr>
-<tr><td>Storage, queue, other</td><td>Not specified; queue dashboard (FR-10)</td><td>In-memory SQLite; queue sorted by urgency with filter, no assignment. <b>Not built:</b> appeals, retention, availability design, image analysis, real model evaluation.</td></tr></table>
+<h3>4.1 Planned vs implemented, and what changed</h3>
+<p>Building the prototype exposed gaps in the Assignment 2 design. Rows marked <b>Changed</b> show the evidence that forced the change.</p>
+<table><tr><th style="width:14%">Area</th><th style="width:21%">Planned (Assignment 2)</th><th style="width:30%">Implemented</th><th>Why it changed</th></tr>
+<tr><td>Six layers + audit log</td><td>All six</td><td class="ok">All six, one module each (Fig. 2)</td><td>No change</td></tr>
+<tr><td>Escalation</td><td>Analyst-marked or fixed conditions</td><td><b>Changed.</b> Detected from raw evidence (<code>escalation.py</code>, <code>signals.py</code>), plus analyst-initiated</td><td>A model that misses a threat would also miss the escalation. Test: a threat-blind model still escalates.</td></tr>
+<tr><td>Policy Lead + analyst</td><td>Lead gets &ldquo;the same decision options&rdquo;</td><td><b>Changed.</b> Dual control: final action must equal or be milder than the lead's; referrals need a lead who approved one (<code>policy_authorization()</code>)</td><td>A2 did not say how the two decisions combine.</td></tr>
+<tr><td>Analyst review</td><td>Approve, modify, reject, escalate</td><td><b>Changed.</b> Flags must be acknowledged; notes required to modify, reject or escalate; review time logged</td><td>A1 risk: automation bias under queue pressure.</td></tr>
+<tr><td>Approval lifetime</td><td>Not specified</td><td><b>Changed.</b> New evidence after approval withdraws it (new state transition)</td><td>Found while writing a test: a stale approval could still execute.</td></tr>
+<tr><td>Executor</td><td>Refuses without approval ID</td><td><b>Changed.</b> Simulated account system re-checks the approval too</td><td>Defense in depth (FR-09): the executor alone is one point of failure.</td></tr>
+<tr><td>Audit log</td><td>Append-only</td><td><b>Changed.</b> Plus a hash chain</td><td>Triggers stop normal edits, not someone who drops them. Now tamper-evident, not tamper-proof.</td></tr>
+<tr><td>AI model</td><td>External AI Model Provider</td><td><b>Changed.</b> Interface + offline rule-based stand-in; loopback-only adapter (tested on a fake server only)</td><td>NFR-02 conflicts with sending sensitive data to an outside vendor. Model accuracy is not measured.</td></tr>
+<tr><td>Account system, notices, IAM</td><td>Existing platform services</td><td>Simulated in memory; nothing sent. Demo users, no real login</td><td>Out of scope for a prototype</td></tr>
+<tr><td>Queue and storage</td><td>Dashboard by type, severity, age (FR-10)</td><td>Sorted by urgency, filter by flag, no assignment. In-memory SQLite</td><td>Could-have requirement</td></tr>
+<tr><td>Not built</td><td>&mdash;</td><td colspan="2">Appeal path, retention policy, availability design, image analysis, real model evaluation</td></tr></table>
 
 <h3>4.2 Case states and information flow</h3>
 <div class="fig"><img src="../figures/states.png" style="width:90%"><div class="cap">Figure 5. Case states (UML state diagram). Dashed arrows are re-triage paths.</div></div>
