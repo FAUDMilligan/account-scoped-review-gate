@@ -200,7 +200,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>NFR-04</td><td>Append-only and hash chain</td><td>Tamper detected; <b>retention not implemented</b></td><td class="part">Partly</td></tr>
 <tr><td>NFR-05</td><td>30 executed actions checked against audit log</td><td>30/30 had an earlier human DECISION</td><td class="ok">Validated</td></tr>
 <tr><td>NFR-06</td><td>Reading-grade proxy on 20 texts</td><td>Highest grade 8.6 (target 9). <b>No human comprehension check done</b></td><td class="part">Partly</td></tr>
-<tr><td>NFR-07</td><td>200 messages + 20 images</td><td>0.009 s with the stand-in model. <b>Excludes real model latency</b></td><td class="part">Gate only</td></tr>
+<tr><td>NFR-07</td><td>200 messages + 20 images</td><td>Under 0.01 s with the stand-in model (limit 30 s). <b>Excludes real model latency</b></td><td class="part">Gate only</td></tr>
 <tr><td>NFR-08</td><td>Role matrix; CSRF; web access tests</td><td>28/28 unauthorized attempts blocked and logged</td><td class="ok">Validated</td></tr>
 <tr><td>NFR-09</td><td>Not tested</td><td>&mdash;</td><td class="no">Not validated</td></tr>
 <tr><td>NFR-10</td><td>Not tested (needs legal review)</td><td>&mdash;</td><td class="no">Not validated</td></tr></table>

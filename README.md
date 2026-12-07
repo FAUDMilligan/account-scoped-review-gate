@@ -13,24 +13,33 @@
 | **Solution** | Evidence stays in its case, every claim cites a source, problems are flagged, a human decides, high-stakes cases go to a Policy Lead, every step is logged. |
 | **Status** | Working prototype. 96 tests pass; 12 of 12 deliberately broken controls are caught. |
 
-## Quick start
+## Contents
 
-Needs Python 3.10+. Nothing else.
+[Prerequisites](#prerequisites) · [Setup](#setup) · [What it does](#what-it-does) · [Architecture](#architecture) · [Run the demo](#run-the-demo) · [Configuration](#configuration) · [Test](#test) · [Sample data](#sample-data) · [Limitations](#known-limitations) · [Layout](#repository-layout)
+
+## Prerequisites
+
+* Python 3.10 or newer (tested on 3.13)
+* `pip` (installs Flask and pytest from `requirements.txt`)
+* Optional: Playwright and ffmpeg, only to re-record the demo video
+
+## Setup
 
 ```bash
 git clone https://github.com/FAUDMilligan/account-scoped-review-gate.git
 cd account-scoped-review-gate
+python -m venv .venv                      # optional
+.venv\Scripts\activate                    # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+## Quick start
+
+```bash
 python demo.py                 # 5-second scripted walkthrough, self-checking
 pytest                         # 96 tests
 flask --app app run            # analyst console at http://127.0.0.1:5000
 ```
-
-Windows venv (optional): `python -m venv .venv` then `.venv\Scripts\activate`.
-
-## Contents
-
-[What it does](#what-it-does) · [Architecture](#architecture) · [Run the demo](#run-the-demo) · [Configuration](#configuration) · [Test](#test) · [Sample data](#sample-data) · [Limitations](#known-limitations) · [Layout](#repository-layout)
 
 ## What it does
 

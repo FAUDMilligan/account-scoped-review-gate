@@ -27,7 +27,7 @@ Requirement IDs follow Assignment 2 (FR-01 to FR-10, NFR-01 to NFR-10). Results 
 | NFR-04 | Auditability | Append-only and hash chain | Tamper detected | Partly validated. **Retention not implemented** |
 | NFR-05 | Retained human authority | 30 executed actions each preceded by a human DECISION | 30/30 | Validated |
 | NFR-06 | Readability | Reading-grade proxy on 20 texts | Highest grade 8.6 | Partly validated. **No human comprehension check** |
-| NFR-07 | Response time | 200 messages + 20 images | 0.009 s with stand-in model | Validated for the gate only. **Excludes real model latency** |
+| NFR-07 | Response time | 200 messages + 20 images | Under 0.01 s with stand-in model (limit 30 s) | Validated for the gate only. **Excludes real model latency** |
 | NFR-08 | Security | Role matrix, CSRF, web tests | 28/28 unauthorized attempts blocked and logged | Validated (demo users, no real login) |
 | NFR-09 | Availability | Not tested | n/a | **Not validated** |
 | NFR-10 | Compliance | Not tested | n/a | **Not validated** (needs legal review) |
