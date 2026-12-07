@@ -1,32 +1,52 @@
 digraph W {
-  graph [rankdir=TB, fontname="Inter", fontsize=13, nodesep=0.25, ranksep=0.32, pad=0.15, labelloc=t, label="Figure 1. Scenario workflow: one case at a time, a person decides, every step is logged"];
-  node  [fontname="Inter", fontsize=11, shape=box, style="rounded,filled", fillcolor="#eaf0fa", color="#5b7094", margin="0.12,0.06"];
-  edge  [fontname="Inter", fontsize=9.5, color="#4a5568", arrowsize=0.7];
+  graph [rankdir=TB, fontname="Inter", nodesep=0.35, ranksep=0.38, pad=0.2];
+  node  [fontname="Inter", shape=plain];
+  edge  [fontname="Inter", fontsize=12, color="#44546a", arrowsize=0.9, penwidth=1.6];
 
-  subgraph cluster_a { label="Case A (accounts A only)"; labeljust=l; style="dashed,rounded"; color="#8795ad"; fontsize=10;
-    ea [label="Report + evidence\ntagged to A"]; }
-  subgraph cluster_b { label="Case B (accounts B only)"; labeljust=l; style="dashed,rounded"; color="#8795ad"; fontsize=10;
-    eb [label="Report + evidence\ntagged to B"]; }
+  // helper: <TABLE> with a big number cell and a text cell
+  s1 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#e8ecf2" STYLE="rounded">
+    <TR><TD BGCOLOR="#44546a" WIDTH="44"><FONT COLOR="white" POINT-SIZE="22"><B>1</B></FONT></TD>
+    <TD ALIGN="LEFT" WIDTH="520"><FONT POINT-SIZE="15"><B>A user reports another user</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#44546a">Harassment, threats, scams, a suspected minor</FONT><BR ALIGN="LEFT"/></TD></TR></TABLE>>];
 
-  req   [label="Analyst asks for an AI draft\nof ONE case", fillcolor="#fdf0dc", color="#c08a2b"];
-  ctx   [label="Context Preparation\nonly the active case goes in;\nstray evidence is blocked"];
-  ai    [label="AI triage assistant\ndrafts summary + suggested action;\nevery claim cites evidence", fillcolor="#e3f4e8", color="#4d9a6a"];
-  chk   [label="Checker (trusted code)\nno source? contradiction?\nmissing evidence? leak?", fillcolor="#fff6d8", color="#c9a227"];
-  esc   [label="Escalation detector\nreads raw evidence, not the AI"];
-  rev   [label="Analyst review\napprove / modify / reject / escalate\nflags must be acknowledged", fillcolor="#fdf0dc", color="#c08a2b"];
-  lead  [label="Policy Lead decision\napprove / modify / reject / more info", fillcolor="#fbe3e3", color="#c05656"];
-  exec  [label="Execute approved action\nonly with an approval record"];
-  out   [label="Notices queued; law enforcement\nonly if a referral was approved", fillcolor="#e8ecf2"];
-  log   [label="Audit log\nappend-only, hash-chained", shape=cylinder, fillcolor="#e0e0e0", color="#777777"];
+  s2 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#e8ecf2" STYLE="rounded">
+    <TR><TD BGCOLOR="#44546a" WIDTH="44"><FONT COLOR="white" POINT-SIZE="22"><B>2</B></FONT></TD>
+    <TD ALIGN="LEFT" WIDTH="520"><FONT POINT-SIZE="15"><B>Support staff file the evidence under that one case</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#44546a">Every item is labeled with its case. Unlabeled items are refused.</FONT><BR ALIGN="LEFT"/></TD></TR></TABLE>>];
 
-  ea -> req [label="case selected"]; eb -> req [label="case selected"];
-  req -> ctx; ctx -> ai [label="scoped context"]; ai -> chk [label="draft"];
-  chk -> esc [label="flags added,\nnever fixed"]; esc -> rev [label="every draft waits,\nflagged or not"];
-  rev -> lead [label="high-stakes", color="#c05656", fontcolor="#c05656"];
-  lead -> rev [label="decision\nreturned", color="#c05656", fontcolor="#c05656"];
-  rev -> exec [label="approved or\nmodified"]; exec -> out;
-  rev -> ctx [label="new evidence:\nre-triage", style=dashed, constraint=false];
-  {rank=same; rev; lead}
-  {rank=same; exec; log}
-  exec -> log [style=dotted, arrowhead=none]; rev -> log [style=dotted, arrowhead=none];
+  s3 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#e3f4e8" STYLE="rounded">
+    <TR><TD BGCOLOR="#2f7d57" WIDTH="44"><FONT COLOR="white" POINT-SIZE="22"><B>3</B></FONT></TD>
+    <TD ALIGN="LEFT" WIDTH="520"><FONT POINT-SIZE="15"><B>The AI reads only that case and writes a draft</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#44546a">A summary and a suggested action. Every statement points to its proof.</FONT><BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+
+  s4 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#fff3cc" STYLE="rounded">
+    <TR><TD BGCOLOR="#9a7a00" WIDTH="44"><FONT COLOR="white" POINT-SIZE="22"><B>4</B></FONT></TD>
+    <TD ALIGN="LEFT" WIDTH="520"><FONT POINT-SIZE="15"><B>Automatic checks look for problems</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#44546a">No proof? Evidence disagrees? Something missing? It is flagged, never fixed.</FONT><BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+
+  s5 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#fde6c8" STYLE="rounded">
+    <TR><TD BGCOLOR="#b86a00" WIDTH="44"><FONT COLOR="white" POINT-SIZE="22"><B>5</B></FONT></TD>
+    <TD ALIGN="LEFT" WIDTH="520"><FONT POINT-SIZE="15"><B>A trained analyst decides</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#44546a">Approve, change, reject, or pass it up. The AI never decides.</FONT><BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+
+  lead [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#fbe0e0" STYLE="rounded">
+    <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="14"><B>Serious case? The Policy Lead decides first</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#44546a">Suspected minor, threat, or police referral</FONT><BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+
+  s6 [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="8" BGCOLOR="#e8ecf2" STYLE="rounded">
+    <TR><TD BGCOLOR="#44546a" WIDTH="44"><FONT COLOR="white" POINT-SIZE="22"><B>6</B></FONT></TD>
+    <TD ALIGN="LEFT" WIDTH="520"><FONT POINT-SIZE="15"><B>The approved action is carried out</B></FONT><BR ALIGN="LEFT"/><FONT POINT-SIZE="12" COLOR="#44546a">Warn, suspend, ban, or refer. Not possible without a recorded approval.</FONT><BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+
+  log [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="9" BGCOLOR="#dfe3ea" STYLE="rounded">
+    <TR><TD><FONT POINT-SIZE="13"><B>Every step above is written to a log that cannot be quietly edited.</B></FONT></TD></TR></TABLE>>];
+
+  key [label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="3" CELLPADDING="3">
+    <TR><TD ALIGN="LEFT"><FONT POINT-SIZE="12"><B>Who acts:</B></FONT></TD>
+    <TD BGCOLOR="#e8ecf2"><FONT POINT-SIZE="12">App staff</FONT></TD>
+    <TD BGCOLOR="#e3f4e8"><FONT POINT-SIZE="12">AI</FONT></TD>
+    <TD BGCOLOR="#fff3cc"><FONT POINT-SIZE="12">Automatic checks</FONT></TD>
+    <TD BGCOLOR="#fde6c8"><FONT POINT-SIZE="12">Analyst</FONT></TD>
+    <TD BGCOLOR="#fbe0e0"><FONT POINT-SIZE="12">Policy Lead</FONT></TD></TR></TABLE>>];
+
+  s1 -> s2 -> s3 -> s4 -> s5;
+  s5 -> lead [label="  serious", color="#b04040", fontcolor="#b04040", dir=both];
+  s5 -> s6 [label="  approved"];
+  s5 -> s2 [label="new evidence:\nstart again  ", style=dashed, constraint=false];
+  s6 -> log [style=dotted, arrowhead=none];
+  log -> key [style=invis];
+  {rank=same; s5; lead}
 }

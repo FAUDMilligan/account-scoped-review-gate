@@ -48,7 +48,8 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <h2>1. Problem Scenario</h2>
 
 
-<div style="display:flex;gap:12pt;align-items:flex-start"><div style="flex:1.15"><p>A dating app holds very sensitive data: location, private messages, photos, sexual orientation, ID checks. Staff now use an AI assistant to draft a summary and suggest an action (warn, suspend, ban, refer) for each user report.</p>
+<div class="fig"><img src="../figures/workflow.png" style="width:92%"><div class="cap">Figure 1. How one report is handled (Assignment 1 reference diagram, redrawn in plain language, with the escalation and re-triage paths).</div></div>
+<p>A dating app holds very sensitive data: location, private messages, photos, sexual orientation, ID checks. Staff now use an AI assistant to draft a summary and suggest an action (warn, suspend, ban, refer) for each user report.</p>
 <p><b>Two things can go wrong:</b></p>
 <ul><li><b>Data leaks across cases.</b> The AI pulls one user's private data into another user's case.</li>
 <li><b>Irreversible action on weak evidence.</b> The AI suggests a ban on contradictory evidence and a busy analyst approves after a light read.</li></ul>
@@ -56,7 +57,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <p><b>The prototype keeps the AI as a drafting tool and makes the system enforce six rules:</b></p>
 <ol><li>Evidence stays inside its case.</li><li>Every claim has a source.</li><li>Problems are flagged, not smoothed over.</li><li>A person decides.</li><li>High-stakes cases go to a Policy Lead.</li><li>Every step is logged.</li></ol>
 
-</div><div style="flex:0.85"><div class="fig"><img src="../figures/workflow.png" style="width:100%"><div class="cap">Figure 1. Scenario workflow (reuses the Assignment 1 reference diagram, updated with the escalation detector and re-triage path).</div></div></div></div>
+
 <table><tr><th style="width:19%">Stakeholder</th><th style="width:38%">Role in the workflow</th><th>Goal</th></tr>
 <tr><td>Reporting user</td><td>Submits a report and evidence</td><td>Prompt resolution; own messages and photos never appear in an unrelated case</td></tr>
 <tr><td>Reported user</td><td>Subject of the report</td><td>Due process: no unreviewed, irreversible action</td></tr>

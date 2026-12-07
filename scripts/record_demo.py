@@ -19,7 +19,7 @@ def caption(page, text):
       if (!d) { d = document.createElement('div'); d.id = 'cap';
         d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#1f3a68;color:#fff;font:600 18px sans-serif;padding:12px 20px;';
         document.body.appendChild(d); } d.textContent = t; }""", text)
-    page.wait_for_timeout(2200)
+    page.wait_for_timeout(5500)
 
 
 def sign_in(page, who):
@@ -38,7 +38,7 @@ def main():
     shutil.rmtree(tmp, ignore_errors=True)
     try:
         with sync_playwright() as p:
-            b = p.chromium.launch()
+            b = p.chromium.launch(slow_mo=450)
             ctx = b.new_context(viewport={"width": 1280, "height": 760}, record_video_dir=str(tmp),
                                 record_video_size={"width": 1280, "height": 760})
             page = ctx.new_page()
@@ -49,6 +49,7 @@ def main():
             page.click("text=Request AI draft")
             caption(page, "3. AI draft: every claim cites evidence. Three flags and a high-stakes notice.")
             page.mouse.wheel(0, 500); caption(page, "   The checker flags problems; it never edits the draft.")
+            page.mouse.wheel(0, 500); caption(page, "   Each flag says what is wrong in plain words and points to the evidence.")
             page.check('input[value="approve"]'); page.fill("textarea[name=note]", "Looks fine.")
             page.click("text=Record decision")
             caption(page, "4. Approval is refused: flags must be read, and a high-stakes case must be escalated first.")

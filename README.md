@@ -69,7 +69,7 @@ State diagram: `docs/figures/states.png`. Diagram sources: `*.dot` (Graphviz), `
 
 **Option 2: web console** (`flask --app app run`). Pick a demo user on the sign-in page. Roles are enforced in the back end; there is no real login.
 
-**Recorded demo (35 s):** [`docs/demo/console-demo.mp4`](docs/demo/console-demo.mp4), re-create it with `python scripts/record_demo.py` (needs Playwright and ffmpeg).
+**Recorded demo (about 2 minutes, captioned):** [`docs/demo/console-demo.mp4`](docs/demo/console-demo.mp4), re-create it with `python scripts/record_demo.py` (needs Playwright and ffmpeg).
 
 ### 3-minute click path (CASE-1003, suspected minor)
 
