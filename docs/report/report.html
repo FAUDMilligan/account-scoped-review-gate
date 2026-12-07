@@ -177,7 +177,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <li>Prototype only: demo logins, in-memory storage, simulated outside systems.</li></ul>
 
 <h2>7. How Does the System Work?</h2>
-<p>Support staff attach tagged evidence to a case. The AI sees only that case and drafts a cited summary. Separate code checks the draft and flags problems without fixing them, and escalates minors and threats. A human decides (the Policy Lead first for serious cases); the approved action runs after the account system re-checks it, and every step is logged.</p>
+<p>Staff attach evidence to a case, and the AI works only on that case and makes a cited summary. Code checks that summary and flags any problems, but never fixes them. One of the staff then decides if the next action runs, after the system does a re-check, and every step is logged along the way.</p>
 <div class="fig"><img src="../figures/ui-case-top.png" style="width:55%"><div class="cap">Figure 6. Analyst console, CASE-1003 (suspected minor). Left: only this case's evidence. Right: AI draft with clickable source tags, three flags and the high-stakes notice. Below (not shown): the decision form.</div></div>
 <p><b>Try it:</b> see the README, Quick start (<code>python demo.py</code>, <code>pytest</code>, <code>flask --app app run</code>).</p>
 <h3>7.1 Normal and exception paths observed</h3>
