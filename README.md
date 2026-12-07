@@ -150,14 +150,6 @@ docs/                         traceability, validation results, AI log, figures,
 | **Not validated** | Availability (NFR-09), legal review (NFR-10), retention (part of NFR-04), human readability check (part of NFR-06). Speed (NFR-07) excludes real model latency. |
 | **Not built** | Appeal path, team assignment in the queue, real image analysis. No practitioner has reviewed the requirements. |
 
-## AI assistance
-
-AI (Claude) helped draft code, tests and documentation. Material help, rejected or revised output, and defects found by tests are recorded in [`docs/ai-assistance-log.md`](docs/ai-assistance-log.md).
-
-## Project files
-
-[LICENSE](LICENSE) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md) · [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md) · [CHANGELOG](CHANGELOG.md) · [CI workflow](.github/workflows/ci.yml)
-
 ## License
 
 MIT. See [LICENSE](LICENSE).

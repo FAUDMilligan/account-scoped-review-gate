@@ -65,8 +65,6 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>Analyst</td><td>Reviews the AI draft and decides</td><td>Fast, defensible decisions</td></tr>
 <tr><td>Policy Lead</td><td>Decides serious cases</td><td>A clear escalation path</td></tr>
 <tr><td>Compliance officer</td><td>Oversees data protection</td><td>Proof that humans decided</td></tr></table>
-<p><b>Who cares:</b> dating platforms with high report volume, and their regulators. <i>Not done:</i> client engagement or practitioner review (open since Assignment 1).</p>
-
 <h2>2. Solution Architecture</h2>
 <ul><li><b>Six layers, one job each,</b> plus an audit log that records all of them.</li><li><b>No skipping:</b> a layer only accepts the previous layer's output.</li><li><b>Outside the gate:</b> the account system, notifications and AI model are simulated or swappable.</li></ul>
 <div class="fig"><img src="../figures/architecture.png" style="width:88%"><div class="cap">Figure 2. Solution architecture (UML component view). Cards are components; a ball is an interface a component offers, the arrow is the component that uses it; dashed boxes are outside systems.</div></div>
@@ -86,8 +84,6 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <p>Figure 2 shows the parts; Figures 3 and 4 show them acting in order. Every step in both is written to the audit log.</p>
 <div class="fig"><img src="../figures/seq_normal.png" style="width:92%"><div class="cap">Figure 3. Sequence diagram, normal path. A person reads the flags and decides before any account change.</div></div>
 <div class="fig"><img src="../figures/seq_escalation.png" style="width:92%"><div class="cap">Figure 4. Sequence diagram, high-stakes path (CASE-1004, a threat): approval is refused until escalated, the Policy Lead sets the limit, and a stronger action is blocked.</div></div>
-<p class="meta"><b>Notation:</b> layered, human-in-the-loop pattern (Assignment 2). UML component view (Fig. 2), UML sequence (Figs. 3-4), UML state diagram (Fig. 5), scenario view (Fig. 1).</p>
-
 <h2>3. Requirement Analysis</h2>
 <p>Baseline: Assignment 2 (FR-01 to FR-10, NFR-01 to NFR-10), unchanged in meaning. Results per requirement are in Section 6.</p>
 <h3>3.1 Functional requirements and validation questions</h3>
@@ -131,42 +127,10 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>Outside systems</td><td>Existing platform services</td><td>Simulated; demo users; nothing is sent</td><td>Out of scope for a prototype</td></tr>
 <tr><td>Not built</td><td>&mdash;</td><td colspan="2">Appeals, retention policy, availability design, image analysis, real-model evaluation, per-analyst queue assignment</td></tr></table>
 
-<h3>4.2 Case states and information flow</h3>
+<h3>4.2 Case states</h3>
 <div class="fig"><img src="../figures/states.png" style="width:66%"><div class="cap">Figure 5. Case states (UML state diagram). Colors show who acts; dashed arrows mean start again.</div></div>
-<p><b>Information flow (one direction only):</b><br>Evidence + source ID &rarr; <code>ScopedContext</code> &rarr; <code>Draft</code> (claims + citations) &rarr; flags + escalation reasons &rarr; analyst decision (<code>ApprovalRecord</code>, AI original kept separately) &rarr; execution &rarr; notices. Every step writes an audit entry.</p>
-
-<h3>4.3 Processing rules the code follows</h3>
-<table><tr><th style="width:16%">Rule</th><th>What the code does</th></tr>
-<tr><td>Scoping</td><td>Filter by case ID, re-check, stop on any stray evidence</td></tr>
-<tr><td>Citations</td><td>Flag a claim with no citation, a citation outside the case, a quote not in the evidence, another case's identifiers, or 6+ copied words from another case</td></tr>
-<tr><td>Contradictions</td><td>Profile age vs ID age; an age estimate range that includes under 18 vs recorded 18+; conflicting values for one fact. A later verification resolves it and leaves a note</td></tr>
-<tr><td>Gaps</td><td>Age case with no ID; low-confidence estimate with no follow-up; enforcement with no cited support</td></tr>
-<tr><td>Escalation</td><td>Suspected minor, threat or self-harm language, referral, irreversible action on unresolved problems, cross-case sign. Even &ldquo;no action&rdquo; needs the Policy Lead first</td></tr>
-<tr><td>Execution</td><td>Only after approval; serious cases also need a current Policy Lead approval</td></tr></table>
-
-<h3>4.4 Exception handling</h3>
-<table><tr><th style="width:36%">Situation</th><th>What the system does</th></tr>
-<tr><td>Evidence with a missing or wrong label</td><td>Refused; <code>EVIDENCE_REJECTED</code> logged</td></tr>
-<tr><td>Another case's evidence in the context</td><td>Request stops; <code>CROSS_CASE_BLOCKED</code> logged</td></tr>
-<tr><td>Model invents, mis-cites, leaks or overstates</td><td>Draft shown with high-severity flags; escalated if a leak</td></tr>
-<tr><td>Model crashes, times out or returns junk</td><td>&ldquo;Draft unavailable&rdquo; flag; analyst picks the action by hand</td></tr>
-<tr><td>Approve with unread flags; skip escalation; exceed the lead's limit</td><td>Refused in plain words; <code>DECISION_BLOCKED</code> logged</td></tr>
-<tr><td>Execute without approval, or with a forged one</td><td>Blocked; <code>EXECUTION_BLOCKED</code> logged; account unchanged</td></tr>
-<tr><td>Wrong role</td><td>Refused; <code>ACCESS_DENIED</code> logged</td></tr>
-<tr><td>Edit or delete an audit entry</td><td>Refused by database and API (HTTP 403); attempt logged</td></tr></table>
-
 <h2>5. Implementation Process</h2>
-<p><b>Rule I followed:</b> prove isolation before building on it, and prove the review gate cannot be bypassed before anything executes. Each phase ended with its evidence.</p>
-<table><tr><th style="width:5%">#</th><th style="width:26%">Built</th><th style="width:30%">Validated by</th><th>Result</th></tr>
-<tr><td>1</td><td>Intake, tagging, audit log (<code>intake.py</code>, <code>store.py</code>, <code>audit.py</code>)</td><td>Refusal cases; trigger and tamper tests</td><td class="ok">Pass</td></tr>
-<tr><td>2</td><td>Context preparation</td><td>60 dual-case scenarios; 60 faulty-lookup attempts</td><td class="ok">0 leaks; 60/60 blocked</td></tr>
-<tr><td>3</td><td>AI triage + checker</td><td>20-draft citation audit; 15 contradictions; 15 gaps</td><td class="ok">100%; 0/10 false flags</td></tr>
-<tr><td>4</td><td>Review workflow engine</td><td>Bypass attempts, flagged and unflagged</td><td class="ok">All blocked</td></tr>
-<tr><td>5</td><td>Escalation and Policy Lead path</td><td>Minor, threat, referral, blind-model cases</td><td class="ok">Pass</td></tr>
-<tr><td>6</td><td>Executor, notices, simulated systems</td><td>Negative execution tests; forged approval</td><td class="ok">Pass</td></tr>
-<tr><td>7</td><td>Queue, Flask console, demo script, mutation check</td><td>Web tests over HTTP; scripted demo</td><td class="ok">Pass</td></tr></table>
-
-
+<p>Build order: intake and audit log, context isolation, AI triage and checker, review workflow, escalation, executor and notices, then the console and demo. Each step was tested before the next; evidence is in Section 6.</p>
 <h3>5.1 How AI was used, and what I did with it</h3>
 <p>Claude drafted code, tests, seeded data and documentation. I treated each output as a candidate. Full record: <code>docs/ai-assistance-log.md</code>.</p>
 <table><tr><th style="width:34%">AI proposal or first result</th><th>Outcome</th></tr>
@@ -205,8 +169,7 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <tr><td>NFR-10</td><td>Not tested (needs legal review)</td><td>&mdash;</td><td class="no">Not validated</td></tr></table>
 
 <h3>6.1 Do the tests have teeth? (mutation check)</h3>
-<p>The script breaks one control at a time in a temporary copy and reruns the tests. <b>12 of 12 broken controls were caught.</b> The first run caught 11; the survivor (text-based leak scan) exposed missing tests, which I added (Section 5.1).</p>
-
+<p>The script breaks one control at a time and reruns the tests: <b>12 of 12 broken controls were caught</b> (the first run caught 11; the miss led to new tests, Section 5.1).</p>
 <h3>6.2 Limits of this evidence</h3>
 <ul><li>The AI is a rule-based stand-in. No claim is made about how well a real model would draft or how accurate its confidence is.</li>
 <li>The keyword lexicon is small and English-only; recall on real reports is unknown.</li>
@@ -214,22 +177,10 @@ Author: D'ondre Milligan (dmilligan2024@fau.edu) &middot; CEN 4010 &mdash; Princ
 <li>Prototype only: demo logins, in-memory storage, simulated outside systems.</li></ul>
 
 <h2>7. How Does the System Work?</h2>
-<p>One report moves through five steps:</p>
-<ol class="steps">
-<li><b>Report and tag.</b> Support staff attach evidence to the case. Each item is stamped with case and account; unstamped or wrongly stamped items are refused.</li>
-<li><b>Scoped draft.</b> The AI gets only that case's evidence. It writes a summary where every statement points to its source, and suggests an action.</li>
-<li><b>Check.</b> Separate code flags uncited statements, quotes not in the evidence, other cases' details, contradictions and gaps. It never fixes them. Other code scans the raw evidence for a minor or a threat, even if the AI missed it.</li>
-<li><b>Human decision.</b> The analyst approves, changes, rejects or escalates, and confirms any flags were read. High-stakes cases go to the Policy Lead first.</li>
-<li><b>Execute and log.</b> An approved action runs; the account system re-checks the approval first. Notices are in plain language. Every step, including refusals, goes into a tamper-evident log.</li></ol>
+<p>Support staff attach tagged evidence to a case. The AI sees only that case and drafts a cited summary. Separate code checks the draft and flags problems without fixing them, and escalates minors and threats. A human decides (the Policy Lead first for serious cases); the approved action runs after the account system re-checks it, and every step is logged.</p>
 <div class="fig"><img src="../figures/ui-case-top.png" style="width:55%"><div class="cap">Figure 6. Analyst console, CASE-1003 (suspected minor). Left: only this case's evidence. Right: AI draft with clickable source tags, three flags and the high-stakes notice. Below (not shown): the decision form.</div></div>
-<h3>7.1 Try it</h3>
-<pre>git clone https://github.com/FAUDMilligan/account-scoped-review-gate.git
-cd account-scoped-review-gate
-pip install -r requirements.txt
-python demo.py                  # normal and exception paths, self-checking
-pytest                          # 96 tests
-flask --app app run             # console at http://127.0.0.1:5000</pre>
-<h3>7.2 Normal and exception paths observed</h3>
+<p><b>Try it:</b> see the README, Quick start (<code>python demo.py</code>, <code>pytest</code>, <code>flask --app app run</code>).</p>
+<h3>7.1 Normal and exception paths observed</h3>
 <p class="meta">Source: <code>python demo.py</code> (self-checking; output in <code>docs/demo-output.txt</code>, 111 audit entries, chain intact) and the recorded console demo.</p>
 <table><tr><th style="width:27%">Path</th><th>What happened</th></tr>
 <tr><td><b>Normal:</b> harassment (CASE-1001)</td><td>AI suggests a warning. Execute before approval is blocked. After approval, the account shows &ldquo;warned&rdquo;.</td></tr>
@@ -240,7 +191,7 @@ flask --app app run             # console at http://127.0.0.1:5000</pre>
 <tr><td><b>Faulty model</b></td><td>Inventing model: flagged. Crashing model: a human still gets the case.</td></tr>
 <tr><td><b>Roles and log</b></td><td>Intake cannot read cases. Admin cannot execute or edit the log. Audit-edit API returns 403.</td></tr></table>
 
-<h3>7.3 Suspected minor, step by step (CASE-1003)</h3>
+<h3>7.2 Suspected minor, step by step (CASE-1003)</h3>
 <table><tr><th style="width:5%">#</th><th style="width:22%">Who</th><th>What happens</th></tr>
 <tr><td>1</td><td>analyst_ana</td><td>Requests an AI draft. Profile age 19, ID age 19, face estimate 16&ndash;22 at 41% confidence. Flags: contradiction, missing evidence, low confidence. Marked high-stakes.</td></tr>
 <tr><td>2</td><td>analyst_ana</td><td>Tries to approve: refused (&ldquo;escalate first&rdquo;). Escalates with a note. The Policy Lead is notified.</td></tr>
