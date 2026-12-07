@@ -138,7 +138,8 @@ demo.py                       scripted walkthrough
 data/                         synthetic cases
 tests/                        pytest suite, seeded data, faulty-model fakes
 scripts/                      mutation check
-docs/                         traceability, validation results, AI log, figures, report
+docs/                         traceability, validation results, figures, report
+docs/ai-assistance-log.md     AI-assistance record: what AI produced, what I checked
 ```
 
 ## Known limitations
